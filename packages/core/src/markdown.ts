@@ -15,7 +15,8 @@
  * buttons, pictures drawn in SVG, decoration marked aria-hidden and anything
  * marked data-agents-skip are left out.
  */
-import { parseHTML } from 'linkedom';
+// domino is the HTML parser turndown itself uses, so it adds nothing to an install.
+import domino from '@mixmark-io/domino';
 import TurndownService from 'turndown';
 import { gfm } from 'turndown-plugin-gfm';
 import type { ResolvedConfig } from './config.js';
@@ -39,7 +40,7 @@ export interface MarkdownPage {
 }
 
 export function htmlToMarkdown(html: string, url: string, config: ResolvedConfig): MarkdownPage {
-  const { document } = parseHTML(html);
+  const document = domino.createDocument(html);
 
   const title = withoutSiteName((document.querySelector('title')?.textContent ?? '').trim(), config.name);
   const description = (document.querySelector('meta[name="description"]')?.getAttribute('content') ?? '').trim();

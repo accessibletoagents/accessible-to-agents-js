@@ -1,6 +1,6 @@
 {
   "name": "@accessibletoagents/core",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Make any website easy and safe for AI agents to read: Markdown pages, llms.txt, AI crawler rules, agent search, an MCP server and an A2A agent. Framework-agnostic (web Request/Response).",
   "license": "MIT",
   "type": "module",
@@ -57,7 +57,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "linkedom": "^0.18.15",
+    "@mixmark-io/domino": "^2.3.0",
     "turndown": "^7.2.5",
     "turndown-plugin-gfm": "^1.0.2"
   },
