@@ -1,0 +1,20 @@
+{
+  "name": "accessible-to-agents-js",
+  "private": true,
+  "description": "Accessible to Agents for JavaScript sites: the framework-agnostic core and the Next.js package.",
+  "workspaces": [
+    "packages/core",
+    "packages/next",
+    "examples/next-site"
+  ],
+  "scripts": {
+    "build": "npm run build -w @accessibletoagents/core && npm run build -w @accessibletoagents/next",
+    "test": "npm test -w @accessibletoagents/core",
+    "typecheck": "npm run typecheck -w @accessibletoagents/core && npm run typecheck -w @accessibletoagents/next"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

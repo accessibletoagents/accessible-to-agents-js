@@ -1,0 +1,12 @@
+/**
+ * @accessibletoagents/core: make any website easy and safe for AI agents to
+ * read. Framework-agnostic: it works with web-standard Request and Response.
+ * Framework packages (like @accessibletoagents/next) wrap createAgents().
+ */
+export { createAgents, type Agents, type AgentRoute } from './handler.js';
+export { defineConfig, resolveConfig, type AgentsConfig, type ResolvedConfig, type PageEntry, type CrawlerRule } from './config.js';
+export { AI_BOTS, type AiBot, type BotCategory } from './bots.js';
+export { htmlToMarkdown, estimateTokens, type MarkdownPage } from './markdown.js';
+export { Site, INTERNAL_HEADER, clearCache, type SiteDocument } from './site.js';
+export { search, resultsMarkdown, type SearchResult } from './search.js';
+export { robotsTxt, llmsTxt, contentSignal } from './discovery.js';

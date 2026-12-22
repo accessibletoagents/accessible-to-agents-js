@@ -1,0 +1,20 @@
+{
+  "name": "next-site-example",
+  "private": true,
+  "description": "A small Next.js 16 site using @accessibletoagents/next, for trying it out and testing it.",
+  "scripts": {
+    "dev": "next dev -p 3210",
+    "build": "next build",
+    "start": "next start -p 3210"
+  },
+  "dependencies": {
+    "@accessibletoagents/next": "*",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0"
+  }
+}
