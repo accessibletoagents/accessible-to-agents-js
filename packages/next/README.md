@@ -76,6 +76,7 @@ Every option, with its default, is in the [configuration reference](https://gith
 - **robots.txt:** the package serves `/robots.txt`. If you have `app/robots.ts` or `public/robots.txt`, remove it or set `robots: false`.
 - **On Vercel** you can leave out `siteUrl`: the package uses your production domain. The proxy runs before Vercel's cache, so agents and browsers get the right answers from the same address.
 - **A site in a folder** (`basePath`): put the folder in `siteUrl` too, e.g. `https://example.com/shop`.
+- **Self-hosted behind an HTTPS proxy** (nginx and the like): start Next.js without `-H`, or with `-H localhost` or `-H 0.0.0.0`. With `-H` set to an IP address such as `127.0.0.1`, Next.js sends middleware rewrites back to itself over HTTPS, and they fail. That happens to any middleware rewrite, not just this package's.
 - **The `<link>` tag:** the proxy sends each page's Markdown address as a `Link` header. To put it in the HTML too:
 
   ```ts
