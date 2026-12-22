@@ -125,6 +125,8 @@ export function createAgents(input: AgentsConfig): Agents {
           'content-type': MARKDOWN,
           vary: 'Accept',
           'x-markdown-tokens': String(estimateTokens(page.markdown)),
+          // The same header the WordPress plugin sends, so checkers can tell who made the Markdown.
+          'x-accessible-to-agents': 'md',
           link: `<${page.url}>; rel="canonical"`,
           ...signalHeader(config),
           ...cached,

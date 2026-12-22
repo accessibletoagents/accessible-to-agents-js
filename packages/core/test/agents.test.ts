@@ -77,6 +77,7 @@ describe('Markdown versions of pages', () => {
 
     expect(response.headers.get('content-type')).toContain('text/markdown');
     expect(response.headers.get('vary')).toBe('Accept');
+    expect(response.headers.get('x-accessible-to-agents')).toBe('md');
     expect(Number(response.headers.get('x-markdown-tokens'))).toBeGreaterThan(10);
     expect(response.headers.get('link')).toBe(`<${ORIGIN}/menu>; rel="canonical"`);
     expect(markdown).toMatch(/^---\ntitle: "Menu"\ndescription: "About Menu"\nurl: "https:\/\/bakery\.example\/menu"\nlang: "en-GB"\n---\n/);
