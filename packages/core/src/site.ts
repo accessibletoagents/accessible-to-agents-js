@@ -12,9 +12,7 @@
  */
 import type { PageEntry, ResolvedConfig } from './config.js';
 import { htmlToMarkdown } from './markdown.js';
-
-/** Sent on the site's fetches of its own pages. */
-export const INTERNAL_HEADER = 'x-accessible-to-agents';
+import { INTERNAL_HEADER } from './router.js';
 
 /** Pages fetched at the same time when reading many. */
 const CONCURRENCY = 4;

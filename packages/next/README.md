@@ -14,7 +14,7 @@ Make your Next.js site easy and safe for AI agents to read. One config file, and
 
 Every feature has its own switch. It's the free [Accessible to Agents](https://accessibletoagents.com) WordPress plugin, for Next.js.
 
-Works with the App Router on Next.js 14.2 and later (tested on 16).
+Works with the App Router on Next.js 14.2, 15 and 16.
 
 ## Install
 
@@ -36,7 +36,7 @@ export default defineConfig({
 });
 ```
 
-**`proxy.ts`** at your project's root (`middleware.ts` before Next.js 16, exporting `middleware` instead of `proxy`):
+**`proxy.ts`** at your project's root. On Next.js 14 and 15, name it `middleware.ts` and write `export const middleware` in place of `export const proxy`:
 
 ```ts
 import { agentsProxy } from '@accessibletoagents/next';
@@ -58,7 +58,7 @@ export const proxy = agentsProxy(agentsConfig, yourProxy);
 **`app/accessible-to-agents/[[...path]]/route.ts`**:
 
 ```ts
-import { agentsRoute } from '@accessibletoagents/next';
+import { agentsRoute } from '@accessibletoagents/next/route';
 import agentsConfig from '../../../agents.config';
 
 export const { GET, POST, HEAD } = agentsRoute(agentsConfig);

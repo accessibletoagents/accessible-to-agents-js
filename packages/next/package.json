@@ -10,6 +10,17 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./route": {
+      "types": "./dist/route.d.ts",
+      "import": "./dist/route.js"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "route": [
+        "./dist/route.d.ts"
+      ]
     }
   },
   "files": [

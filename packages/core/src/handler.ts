@@ -9,12 +9,11 @@
  * Framework packages (like @accessibletoagents/next) call match() early
  * (in Next.js, in proxy.ts) and pass the request on to handle().
  */
-import { resolveConfig, type AgentsConfig, type ResolvedConfig } from './config.js';
+import type { AgentsConfig, ResolvedConfig } from './config.js';
 import {
   agentCard,
   aiCatalog,
   apiCatalog,
-  contentSignal,
   licenceXml,
   llmsFullTxt,
   llmsTxt,
@@ -28,79 +27,23 @@ import {
 import { estimateTokens } from './markdown.js';
 import { handleA2a, handleMcp } from './protocols.js';
 import { resultsMarkdown, search } from './search.js';
-import { INTERNAL_HEADER, Site } from './site.js';
+import { createRouter, signalHeader, type AgentRoute, type Router } from './router.js';
+import { Site } from './site.js';
 
-/** What a request is for. `file` is one of the fixed addresses; `markdown` is a page as Markdown. */
-export type AgentRoute = { kind: 'file'; name: string } | { kind: 'markdown'; path: string };
+export type { AgentRoute } from './router.js';
 
-export interface Agents {
-  config: ResolvedConfig;
-  /** The route for a request agents should get an answer to from us, or null. */
-  match(request: Request): AgentRoute | null;
+/** The router (match, pageHeaders) plus the answers. */
+export interface Agents extends Router {
   /** The answer. `origin` overrides the request's own (behind a proxy, say). */
   handle(request: Request, route: AgentRoute, origin?: string): Promise<Response>;
-  /**
-   * Headers for an ordinary HTML page response, so agents find its Markdown:
-   * Link (rel="alternate", type text/markdown), Vary: Accept, Content-Signal.
-   */
-  pageHeaders(request: Request): Record<string, string>;
 }
 
 const TEXT = 'text/plain; charset=utf-8';
 const MARKDOWN = 'text/markdown; charset=utf-8';
 
 export function createAgents(input: AgentsConfig): Agents {
-  const config = resolveConfig(input);
-
-  /** Fixed addresses, by path, when their feature is on. */
-  const files = new Map<string, boolean>([
-    ['/llms.txt', config.llmsTxt],
-    ['/llms-full.txt', config.llmsTxt],
-    ['/sitemap.md', config.sitemapMd],
-    ['/robots.txt', config.robots !== false],
-    ['/license.xml', config.licence !== false],
-    ['/.well-known/search', config.search],
-    ['/.well-known/api-catalog', config.apiCatalog],
-    ['/mcp', config.mcp],
-    ['/mcp/server-card', config.mcp],
-    ['/.well-known/ai-catalog.json', config.mcp],
-    ['/a2a', config.a2a],
-    ['/.well-known/agent-card.json', config.a2a],
-    ['/.well-known/agent-skills/index.json', config.agentSkill],
-  ]);
-
-  function match(request: Request): AgentRoute | null {
-    // The site fetching its own page to convert it: pass it through.
-    if (request.headers.get(INTERNAL_HEADER)) {
-      return null;
-    }
-    const url = new URL(request.url);
-    const path = url.pathname;
-    const posting = request.method === 'POST';
-    if (!['GET', 'HEAD', 'POST'].includes(request.method)) {
-      return null;
-    }
-
-    if (files.get(path)) {
-      // Only the MCP server and A2A agent take POSTs.
-      return posting && path !== '/mcp' && path !== '/a2a' ? null : { kind: 'file', name: path };
-    }
-    if (config.agentSkill && /^\/\.well-known\/agent-skills\/[a-z0-9-]+\/SKILL\.md$/.test(path)) {
-      return posting ? null : { kind: 'file', name: '/.well-known/agent-skills/SKILL.md' };
-    }
-    if (posting || !config.markdown.enabled) {
-      return null;
-    }
-
-    // A page as Markdown: /page.md, /page?format=md, or Accept: text/markdown.
-    if (path.endsWith('.md')) {
-      return { kind: 'markdown', path: path === '/index.md' ? '/' : path.slice(0, -3) };
-    }
-    const looksLikePage = !/\.[a-z0-9]+$/i.test(path) || path.endsWith('.html');
-    const wantsMarkdown =
-      url.searchParams.get('format') === 'md' || (request.headers.get('accept') ?? '').includes('text/markdown');
-    return looksLikePage && wantsMarkdown ? { kind: 'markdown', path } : null;
-  }
+  const router = createRouter(input);
+  const config = router.config;
 
   async function handle(request: Request, route: AgentRoute, origin?: string): Promise<Response> {
     const site = new Site(config, origin ?? new URL(request.url).origin);
@@ -194,23 +137,7 @@ export function createAgents(input: AgentsConfig): Agents {
     });
   }
 
-  function pageHeaders(request: Request): Record<string, string> {
-    const url = new URL(request.url);
-    const origin = config.siteUrl ?? url.origin;
-    const path = url.pathname;
-    const headers: Record<string, string> = { ...signalHeader(config) };
-    if (config.markdown.enabled) {
-      const markdown = origin + (path === '/' ? '/index.md' : path.replace(/\/+$/, '') + '.md');
-      headers.link = `<${markdown}>; rel="alternate"; type="text/markdown"`;
-      headers.vary = 'Accept';
-    }
-    if (path === '/' && config.apiCatalog) {
-      headers.link = [headers.link, `<${origin}/.well-known/api-catalog>; rel="api-catalog"`].filter(Boolean).join(', ');
-    }
-    return headers;
-  }
-
-  return { config, match, handle, pageHeaders };
+  return { ...router, handle };
 }
 
 function json(body: object, type = 'application/json'): Response {
@@ -220,9 +147,4 @@ function json(body: object, type = 'application/json'): Response {
 /** Shared caches (a CDN, Vercel's edge) keep answers as long as we do; browsers don't. */
 function cacheHeaders(config: ResolvedConfig): Record<string, string> {
   return { 'cache-control': `public, max-age=0, s-maxage=${config.cacheSeconds}, stale-while-revalidate=86400` };
-}
-
-function signalHeader(config: ResolvedConfig): Record<string, string> {
-  const signal = contentSignal(config);
-  return signal ? { 'content-signal': signal } : {};
 }
