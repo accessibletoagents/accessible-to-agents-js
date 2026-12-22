@@ -1,0 +1,16 @@
+{
+  "name": "astro-site-example",
+  "private": true,
+  "description": "A small Astro site using @accessibletoagents/astro, for trying it out and testing it.",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "start": "node dist/server/entry.mjs"
+  },
+  "dependencies": {
+    "@accessibletoagents/astro": "*",
+    "@astrojs/node": "^11.2.2",
+    "astro": "^7.5.3"
+  }
+}

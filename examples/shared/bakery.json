@@ -1,0 +1,65 @@
+{
+  "name": "Harbour Bakery",
+  "description": "A small bakery by the harbour: bread, cakes and coffee, baked every morning. (A demo site: the bakery isn't real.)",
+  "nav": [
+    { "path": "/", "label": "Home" },
+    { "path": "/menu", "label": "Menu" },
+    { "path": "/opening-times", "label": "Opening times" },
+    { "path": "/about", "label": "About" }
+  ],
+  "pages": [
+    {
+      "path": "/",
+      "title": "Harbour Bakery",
+      "description": "Bread, cakes and coffee by the harbour.",
+      "blocks": [
+        { "type": "h1", "text": "Fresh bread by the harbour" },
+        { "type": "p", "text": "We bake sourdough, rye and seeded loaves every morning from 5am, and our cakes are made in small batches through the day." },
+        { "type": "h2", "text": "Coffee" },
+        { "type": "p", "text": "Single-origin espresso from a roaster down the road. Oat milk at no extra cost." },
+        { "type": "decoration", "text": "✦ ✦ ✦" },
+        { "type": "links", "items": [{ "text": "See the menu", "path": "/menu" }, { "text": "Check our opening times", "path": "/opening-times" }] }
+      ]
+    },
+    {
+      "path": "/menu",
+      "title": "Menu",
+      "description": "Our breads, cakes and drinks, with prices.",
+      "blocks": [
+        { "type": "h1", "text": "Menu" },
+        { "type": "h2", "text": "Bread" },
+        { "type": "table", "head": ["Loaf", "Price", "Gluten free"], "rows": [["Sourdough", "£4.20", "No"], ["Seeded rye", "£4.50", "No"], ["Buckwheat loaf", "£5.00", "Yes"]] },
+        { "type": "h2", "text": "Cakes" },
+        { "type": "ul", "items": ["Lemon drizzle slice, £3.20", "Carrot cake, £3.50 (contains walnuts)", "Chocolate brownie, £2.80 (gluten free)"] },
+        { "type": "h2", "text": "Questions" },
+        { "type": "faq", "items": [
+          { "q": "Can I order a whole cake?", "a": "Yes: give us two days’ notice and we’ll bake any cake on the menu whole, for 12 slices." },
+          { "q": "Do you make vegan bread?", "a": "All our loaves are vegan except the brioche on Saturdays." }
+        ] },
+        { "type": "form" }
+      ]
+    },
+    {
+      "path": "/opening-times",
+      "title": "Opening times",
+      "description": "When the bakery is open, including holidays.",
+      "blocks": [
+        { "type": "h1", "text": "Opening times" },
+        { "type": "ul", "items": ["Monday to Friday: 7am to 4pm", "Saturday: 8am to 3pm", "Sunday: closed"] },
+        { "type": "h2", "text": "Christmas" },
+        { "type": "p", "text": "Closed 25 to 28 December. Open 8am to 1pm on Christmas Eve for collections." }
+      ]
+    },
+    {
+      "path": "/about",
+      "title": "About us",
+      "description": "Who we are and where to find us.",
+      "blocks": [
+        { "type": "h1", "text": "About us" },
+        { "type": "p", "text": "Harbour Bakery was started by two bakers who missed proper bread. We’re on the quay, five minutes from the station." },
+        { "type": "h2", "text": "Get in touch" },
+        { "type": "p", "text": "Email hello@harbourbakery.example, or come and say hello." }
+      ]
+    }
+  ]
+}

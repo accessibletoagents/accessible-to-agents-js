@@ -29,7 +29,9 @@ export interface AgentsConfig {
   description?: string;
   /**
    * The site's public address, e.g. "https://harbourbakery.com". When left
-   * out, the address each request arrived on is used.
+   * out, the address each request arrived on is used. A site in a folder
+   * gives the folder too ("https://example.com/shop"): every address agents
+   * get is then inside it (/shop/llms.txt, /shop/menu.md).
    */
   siteUrl?: string;
   /** Who runs the site (agent card, RSL licence). Defaults to `name`. */
@@ -122,6 +124,8 @@ export interface ResolvedConfig {
   name: string;
   description: string;
   siteUrl: string | null;
+  /** The folder the site is in, from siteUrl ("/shop"), or "" at the root. */
+  basePath: string;
   organization: string;
   language: string;
   pages: AgentsConfig['pages'] | null;
@@ -155,6 +159,7 @@ export function resolveConfig(config: AgentsConfig): ResolvedConfig {
     name: config.name.trim(),
     description: config.description?.trim() ?? '',
     siteUrl: config.siteUrl ? config.siteUrl.replace(/\/+$/, '') : null,
+    basePath: config.siteUrl ? new URL(config.siteUrl).pathname.replace(/\/+$/, '') : '',
     organization: config.organization ?? config.name,
     language: config.language ?? 'en',
     pages: config.pages ?? null,

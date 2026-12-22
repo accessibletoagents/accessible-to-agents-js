@@ -11,3 +11,4 @@ export { createRouter, INTERNAL_HEADER, type Router } from './router.js';
 export { Site, clearCache, type SiteDocument } from './site.js';
 export { search, resultsMarkdown, type SearchResult } from './search.js';
 export { robotsTxt, llmsTxt, contentSignal } from './discovery.js';
+export { siteOrigin, siteUrlMissing } from './origin.js';

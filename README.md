@@ -2,25 +2,25 @@
 
 Make websites easy and safe for AI agents to read: Markdown pages, llms.txt, AI crawler rules, agent search, an MCP server and an A2A agent. The JavaScript version of the free [Accessible to Agents](https://accessibletoagents.com) WordPress plugin.
 
-| Package | What it is |
-|---|---|
-| [`@accessibletoagents/next`](packages/next) | For Next.js. What most people install. |
-| [`@accessibletoagents/core`](packages/core) | The engine, with no framework: web `Request` in, `Response` out. Other frameworks' packages wrap it. |
+| Package | For | Demo |
+|---|---|---|
+| [`@accessibletoagents/next`](packages/next) | Next.js | [/demo/nextjs](https://accessibletoagents.com/demo/nextjs) |
+| [`@accessibletoagents/astro`](packages/astro) | Astro | [/demo/astro](https://accessibletoagents.com/demo/astro) |
+| [`@accessibletoagents/nuxt`](packages/nuxt) | Nuxt | [/demo/nuxt](https://accessibletoagents.com/demo/nuxt) |
+| [`@accessibletoagents/sveltekit`](packages/sveltekit) | SvelteKit | [/demo/sveltekit](https://accessibletoagents.com/demo/sveltekit) |
+| [`@accessibletoagents/express`](packages/express) | Express and any Node.js server | [/demo/express](https://accessibletoagents.com/demo/express) |
+| [`@accessibletoagents/core`](packages/core) | The engine, with no framework: web `Request` in, `Response` out. Also has the [configuration reference](packages/core#configuration). | |
 
-`examples/next-site` is a small Next.js 16 site using the Next.js package.
+`examples/` has the demo sites: the same small bakery (`examples/shared/bakery.json`) built with each framework.
 
 ## Working on it
 
 ```sh
 npm install
-npm run build        # Both packages, core first.
-npm test             # The core's tests.
-
-cd examples/next-site
-SITE_URL=http://localhost:3210 npx next build && SITE_URL=http://localhost:3210 npx next start -p 3210
-curl localhost:3210/llms.txt
+npm run build        # Every package, core first.
+npm test             # The core's and the Express package's tests.
 ```
 
-The example site bundles the packages when it's built: rebuild it after changing them.
+The examples aren't part of the workspace (their frameworks need different versions of the same tools). Each is built on its own, from the packed packages, as a user would install them.
 
 MIT licence.

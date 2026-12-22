@@ -12,7 +12,7 @@
  */
 import type { PageEntry, ResolvedConfig } from './config.js';
 import { htmlToMarkdown } from './markdown.js';
-import { INTERNAL_HEADER } from './router.js';
+import { INTERNAL_HEADER, localPath } from './router.js';
 
 /** Pages fetched at the same time when reading many. */
 const CONCURRENCY = 4;
@@ -64,11 +64,18 @@ export class Site {
   pagePath(address: string): string | null {
     let path: string;
     try {
-      const url = new URL(address, this.origin);
-      if (url.origin !== new URL(this.origin).origin) {
-        return null;
+      if (/^[a-z][a-z0-9+.-]*:/i.test(address)) {
+        // A full address: on this site, and inside its folder if it has one.
+        const url = new URL(address);
+        const inFolder = localPath(url.pathname, this.config.basePath);
+        if (url.origin !== new URL(this.origin).origin || (this.config.basePath !== '' && inFolder === url.pathname)) {
+          return null;
+        }
+        path = decodeURIComponent(inFolder);
+      } else {
+        // A path, as the site sees it ("/menu").
+        path = decodeURIComponent(new URL(address, 'https://site.invalid').pathname);
       }
-      path = decodeURIComponent(url.pathname);
     } catch {
       return null;
     }
@@ -184,16 +191,32 @@ export class Site {
     if (root.isIndex) {
       urls = [];
       for (const sitemap of root.urls.slice(0, 10)) {
-        const path = sameSitePath(sitemap, this.origin);
+        const path = this.sameSitePath(sitemap);
         if (path) {
           urls.push(...(await locations(path)).urls);
         }
       }
     }
     return urls.flatMap((url) => {
-      const path = sameSitePath(url, this.origin);
+      const path = this.sameSitePath(url);
       return path ? [{ path }] : [];
     });
+  }
+
+  /** A sitemap address as a path on this site (inside its folder), or null. */
+  private sameSitePath(address: string): string | null {
+    try {
+      const url = new URL(address);
+      // The sitemap may say www. or http:// for the same site.
+      const bare = (host: string) => host.replace(/^www\./, '');
+      if (bare(url.hostname) !== bare(new URL(this.origin).hostname)) {
+        return null;
+      }
+      const path = localPath(url.pathname, this.config.basePath);
+      return this.config.basePath !== '' && path === url.pathname ? null : path;
+    } catch {
+      return null;
+    }
   }
 
   private remember<T>(key: string, build: () => Promise<T>): Promise<T> {
@@ -210,16 +233,6 @@ export class Site {
   }
 }
 
-function sameSitePath(address: string, origin: string): string | null {
-  try {
-    const url = new URL(address);
-    // The sitemap may say www. or http:// for the same site.
-    const bare = (host: string) => host.replace(/^www\./, '');
-    return bare(url.hostname) === bare(new URL(origin).hostname) ? url.pathname : null;
-  } catch {
-    return null;
-  }
-}
 
 function decodeXml(text: string): string {
   return text

@@ -5,12 +5,15 @@
   "workspaces": [
     "packages/core",
     "packages/next",
-    "examples/next-site"
+    "packages/express",
+    "packages/astro",
+    "packages/sveltekit",
+    "packages/nuxt"
   ],
   "scripts": {
-    "build": "npm run build -w @accessibletoagents/core && npm run build -w @accessibletoagents/next",
-    "test": "npm test -w @accessibletoagents/core",
-    "typecheck": "npm run typecheck -w @accessibletoagents/core && npm run typecheck -w @accessibletoagents/next"
+    "build": "npm run build -w @accessibletoagents/core && npm run build -w @accessibletoagents/next -w @accessibletoagents/express -w @accessibletoagents/astro -w @accessibletoagents/sveltekit -w @accessibletoagents/nuxt",
+    "test": "npm test -w @accessibletoagents/core -w @accessibletoagents/express",
+    "typecheck": "npm run typecheck -w @accessibletoagents/core -w @accessibletoagents/next -w @accessibletoagents/express -w @accessibletoagents/astro -w @accessibletoagents/sveltekit -w @accessibletoagents/nuxt"
   },
   "devDependencies": {
     "@types/node": "^20.19.0",

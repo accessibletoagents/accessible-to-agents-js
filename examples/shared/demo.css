@@ -1,0 +1,24 @@
+/* The demo bakery's look, shared by every framework's demo. */
+:root { --ink: #1d1b16; --paper: #fbf7ef; --crust: #b5651d; --line: #e6dccb; --bar: #1d1b16; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 17px/1.6 Georgia, 'Times New Roman', serif; color: var(--ink); background: var(--paper); }
+a { color: var(--crust); }
+.demo-bar { background: var(--bar); color: #f3ede2; font: 14px/1.5 system-ui, sans-serif; padding: 10px 20px; }
+.demo-bar a { color: #ffd27a; margin-right: 14px; white-space: nowrap; }
+.demo-bar strong { color: #fff; }
+.demo-bar p { margin: 0 auto; max-width: 980px; }
+.demo-bar p + p { margin-top: 4px; }
+header.site { max-width: 980px; margin: 0 auto; padding: 28px 20px 12px; display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: baseline; border-bottom: 1px solid var(--line); }
+header.site .logo { font-size: 26px; font-weight: bold; color: var(--ink); text-decoration: none; }
+header.site nav a { margin-right: 18px; font-family: system-ui, sans-serif; font-size: 15px; }
+main { max-width: 980px; margin: 0 auto; padding: 12px 20px 40px; }
+h1 { font-size: 40px; line-height: 1.1; margin: 28px 0 16px; }
+h2 { font-size: 24px; margin: 32px 0 8px; }
+table { border-collapse: collapse; min-width: 320px; }
+th, td { border-bottom: 1px solid var(--line); padding: 8px 16px 8px 0; text-align: left; }
+details { border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; margin: 8px 0; background: #fff; }
+summary { cursor: pointer; font-weight: bold; }
+.decoration { color: var(--crust); letter-spacing: 8px; margin: 24px 0; }
+form.order { margin-top: 32px; padding: 16px; background: #fff; border: 1px solid var(--line); border-radius: 6px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-family: system-ui, sans-serif; }
+form.order input { padding: 6px 8px; }
+footer.site { border-top: 1px solid var(--line); max-width: 980px; margin: 0 auto; padding: 16px 20px 40px; font: 14px/1.5 system-ui, sans-serif; color: #6b6256; }

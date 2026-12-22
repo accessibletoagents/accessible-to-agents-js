@@ -6,3 +6,10 @@ dist/
 
 # Notes for Claude Code: kept on this machine, not in the public repo.
 CLAUDE.md
+
+# Frameworks' generated files, in the examples.
+.astro/
+.nuxt/
+.output/
+.svelte-kit/
+examples/sveltekit-site/build/

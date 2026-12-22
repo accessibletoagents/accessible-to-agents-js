@@ -5,54 +5,40 @@
  *   import agentsConfig from '../../../agents.config';
  *   export const { GET, POST, HEAD } = agentsRoute(agentsConfig);
  *
- * It answers only requests the proxy sent it, and runs in Node.js.
+ * The proxy sends agents' requests here; it runs in Node.js.
  */
-import { createAgents, type AgentRoute, type AgentsConfig, type Agents } from '@accessibletoagents/core';
-import { ROUTE_HEADER, ROUTE_PATH } from './shared.js';
+import { createAgents, siteOrigin, siteUrlMissing, type AgentsConfig } from '@accessibletoagents/core';
+import { ROUTE_PATH } from './shared.js';
 
 export function agentsRoute(config: AgentsConfig) {
   const agents = createAgents(config);
 
   async function handler(request: Request): Promise<Response> {
-    let route: AgentRoute;
-    try {
-      route = JSON.parse(request.headers.get(ROUTE_HEADER) ?? '') as AgentRoute;
-    } catch {
-      return new Response('Not found\n', { status: 404 });
-    }
-
-    // Answer as if at the address the agent asked for, not the route folder.
+    // The address the agent asked for, without the route folder the proxy
+    // rewrote it to. (With a basePath it comes after it: /shop/accessible-to-agents/menu.md.)
     const url = new URL(request.url);
-    url.pathname = url.pathname.slice(ROUTE_PATH.length) || '/';
+    url.pathname = url.pathname.replace(new RegExp(`${ROUTE_PATH}(?=/|$)`), '') || '/';
+    // Next.js may give the route its address without the basePath: put the site's folder back.
+    const folder = agents.config.basePath;
+    if (folder && url.pathname !== folder && !url.pathname.startsWith(folder + '/')) {
+      url.pathname = folder + (url.pathname === '/' ? '' : url.pathname);
+    }
     const body = request.method === 'POST' ? await request.text() : undefined;
     const original = new Request(url, { method: request.method, headers: request.headers, body });
 
-    const origin = siteOrigin(agents, url.origin);
+    // Decide for itself, as the proxy did: nothing passed along is trusted, so
+    // a request straight to this folder gets no more than the address itself would.
+    const route = agents.match(original);
+    if (!route) {
+      return new Response('Not found\n', { status: 404 });
+    }
+
+    const origin = siteOrigin(agents.config, url.origin);
     if (!origin) {
-      return new Response(
-        'Accessible to Agents: set siteUrl in agents.config (your site’s public address, e.g. https://example.com).\n',
-        { status: 500, headers: { 'content-type': 'text/plain; charset=utf-8' } },
-      );
+      return siteUrlMissing();
     }
     return agents.handle(original, route, origin);
   }
 
   return { GET: handler, POST: handler, HEAD: handler };
-}
-
-/**
- * The site's own address, which its pages are fetched from to make their
- * Markdown. Never taken from the request in production: a request's Host
- * header can say anything, and the server would fetch from it.
- */
-function siteOrigin(agents: Agents, requestOrigin: string): string | null {
-  if (agents.config.siteUrl) {
-    return agents.config.siteUrl;
-  }
-  if (process.env.NODE_ENV !== 'production') {
-    return requestOrigin;
-  }
-  // On Vercel, the production address it gives every deployment.
-  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  return vercel ? `https://${vercel}` : null;
 }

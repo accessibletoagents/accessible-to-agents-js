@@ -1,0 +1,59 @@
+---
+/**
+ * Every page of the demo bakery, from examples/shared/bakery.json. A real
+ * site would have a file per page; the demos share their content so each
+ * framework's demo shows the same site.
+ */
+import bakery from '../../../shared/bakery.json';
+import '../../../shared/demo.css';
+
+const base = import.meta.env.BASE_URL.replace(/\/+$/, '');
+const path = '/' + (Astro.params.slug ?? '');
+const page = bakery.pages.find((candidate) => candidate.path === path);
+if (!page) {
+  return new Response('Not found', { status: 404 });
+}
+const title = page.path === '/' ? page.title : `${page.title} – ${bakery.name}`;
+const markdown = base + (page.path === '/' ? '/index.md' : `${page.path}.md`);
+const blocks = page.blocks as any[];
+---
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={page.description} />
+  </head>
+  <body>
+    <aside class="demo-bar">
+      <p><strong>Demo:</strong> an Astro site using <code>@accessibletoagents/astro</code>. The bakery isn’t real. <a href="https://accessibletoagents.com/demo">All demos</a></p>
+      <p>See it as an agent: <a href={markdown}>This page as Markdown</a><a href={`${base}/llms.txt`}>llms.txt</a><a href={`${base}/.well-known/search?q=gluten+free`}>Search “gluten free”</a><a href={`${base}/sitemap.md`}>sitemap.md</a><a href={`${base}/robots.txt`}>robots.txt</a><a href={`${base}/.well-known/agent-card.json`}>Agent card</a></p>
+    </aside>
+    <header class="site">
+      <a class="logo" href={`${base}/`}>{bakery.name}</a>
+      <nav>{bakery.nav.map((item) => <a href={base + item.path}>{item.label}</a>)}</nav>
+    </header>
+    <main>
+      {blocks.map((block) => {
+        switch (block.type) {
+          case 'h1': return <h1>{block.text}</h1>;
+          case 'h2': return <h2>{block.text}</h2>;
+          case 'p': return <p>{block.text}</p>;
+          case 'ul': return <ul>{block.items.map((item: string) => <li>{item}</li>)}</ul>;
+          case 'table': return (
+            <table>
+              <thead><tr>{block.head.map((cell: string) => <th>{cell}</th>)}</tr></thead>
+              <tbody>{block.rows.map((row: string[]) => <tr>{row.map((cell) => <td>{cell}</td>)}</tr>)}</tbody>
+            </table>
+          );
+          case 'faq': return block.items.map((item: { q: string; a: string }) => <details><summary>{item.q}</summary><p>{item.a}</p></details>);
+          case 'decoration': return <div class="decoration" aria-hidden="true">{block.text}</div>;
+          case 'links': return <p>{block.items.map((item: { text: string; path: string }, i: number) => <>{i > 0 && ' · '}<a href={base + item.path}>{item.text}</a></>)}</p>;
+          case 'form': return <form class="order"><label>Order ahead <input name="order" /></label><button type="button">Send</button></form>;
+        }
+      })}
+    </main>
+    <footer class="site"><p>© Harbour Bakery, a made-up bakery for this demo · Sign up to our newsletter for weekly specials.</p></footer>
+  </body>
+</html>

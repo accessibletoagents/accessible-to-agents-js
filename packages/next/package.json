@@ -1,6 +1,6 @@
 {
   "name": "@accessibletoagents/next",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Make your Next.js site easy and safe for AI agents to read: Markdown pages, llms.txt, AI crawler rules, agent search, an MCP server and an A2A agent, in one config file.",
   "license": "MIT",
   "type": "module",
@@ -58,7 +58,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@accessibletoagents/core": "0.1.0"
+    "@accessibletoagents/core": "0.2.0"
   },
   "peerDependencies": {
     "next": ">=14.2"

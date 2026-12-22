@@ -28,6 +28,18 @@ export interface Router {
   pageHeaders(request: Request): Record<string, string>;
 }
 
+/**
+ * A path as the site sees it, without the folder the site is in:
+ * localPath('/shop/menu.md', '/shop') is '/menu.md'. Paths outside the
+ * folder come back unchanged.
+ */
+export function localPath(pathname: string, basePath: string): string {
+  if (basePath === '' || !(pathname === basePath || pathname.startsWith(basePath + '/'))) {
+    return pathname;
+  }
+  return pathname.slice(basePath.length) || '/';
+}
+
 export function createRouter(input: AgentsConfig): Router {
   const config = resolveConfig(input);
 
@@ -54,7 +66,10 @@ export function createRouter(input: AgentsConfig): Router {
       return null;
     }
     const url = new URL(request.url);
-    const path = url.pathname;
+    const path = localPath(url.pathname, config.basePath);
+    if (config.basePath !== '' && path === url.pathname) {
+      return null; // Outside the folder the site is in.
+    }
     const posting = request.method === 'POST';
     if (!['GET', 'HEAD', 'POST'].includes(request.method)) {
       return null;
@@ -84,7 +99,7 @@ export function createRouter(input: AgentsConfig): Router {
   function pageHeaders(request: Request): Record<string, string> {
     const url = new URL(request.url);
     const origin = config.siteUrl ?? url.origin;
-    const path = url.pathname;
+    const path = localPath(url.pathname, config.basePath);
     const headers: Record<string, string> = { ...signalHeader(config) };
     if (config.markdown.enabled) {
       const markdown = origin + (path === '/' ? '/index.md' : path.replace(/\/+$/, '') + '.md');

@@ -1,37 +1,115 @@
 # @accessibletoagents/core
 
-The engine behind [`@accessibletoagents/next`](https://www.npmjs.com/package/@accessibletoagents/next): make any website easy and safe for AI agents to read. It works with web-standard `Request` and `Response`, so it isn't tied to a framework.
+The engine behind the Accessible to Agents packages: make any website easy and safe for AI agents to read. It works with web-standard `Request` and `Response`, so it isn't tied to a framework.
 
-**Using Next.js? Install `@accessibletoagents/next` instead.** It does everything below for you.
+**Install your framework's package instead:** it does everything below for you.
 
-It gives a site:
+| Framework (tested with) | Package |
+|---|---|
+| Next.js (14.2, 15, 16) | [`@accessibletoagents/next`](https://www.npmjs.com/package/@accessibletoagents/next) |
+| Astro (7.5) | [`@accessibletoagents/astro`](https://www.npmjs.com/package/@accessibletoagents/astro) |
+| Nuxt (4.7) | [`@accessibletoagents/nuxt`](https://www.npmjs.com/package/@accessibletoagents/nuxt) |
+| SvelteKit (3.6) | [`@accessibletoagents/sveltekit`](https://www.npmjs.com/package/@accessibletoagents/sveltekit) |
+| Express (4, 5) and any Node.js server | [`@accessibletoagents/express`](https://www.npmjs.com/package/@accessibletoagents/express) |
 
-- Markdown versions of its pages (`/page.md`, `?format=md`, `Accept: text/markdown`)
-- `/llms.txt`, `/llms-full.txt` and `/sitemap.md`
-- AI crawler rules in `robots.txt`, with content signals
-- agent search at `/.well-known/search`
-- a read-only MCP server (`/mcp`) and A2A agent (`/a2a`)
-- an RSL licence, an API catalog and an Agent Skill
+Live demos of each: [accessibletoagents.com/demo](https://accessibletoagents.com/demo).
 
-## Use it in another framework
+## What your site gets
+
+- **Markdown versions of every page:** `/menu.md`, `/menu?format=md`, or `Accept: text/markdown` at the page's own address. Just the page's own content: no navigation, footer, scripts or forms.
+- **`/llms.txt` and `/llms-full.txt`:** an overview of the site with a link to every page's Markdown, and the whole site in one file.
+- **`/sitemap.md`:** every page, as a Markdown list.
+- **AI crawler rules in `robots.txt`:** allow or block training crawlers, AI search crawlers and agents fetching for a person, each as a group. With [content signals](https://contentsignals.org).
+- **Agent search** at `/.well-known/search?q=…`, in Markdown or JSON.
+- **A read-only MCP server** at `/mcp`, with `search`, `get-page` and `list-pages` tools.
+- **A read-only A2A agent** at `/a2a`, described at `/.well-known/agent-card.json`.
+- **An RSL licence** (`/license.xml`), an **API catalog** (`/.well-known/api-catalog`), and an **Agent Skill** (`/.well-known/agent-skills/`).
+- **A `Link` header on every page** pointing agents to its Markdown.
+
+Every feature has its own switch.
+
+## Configuration
+
+The same for every framework. Put it in `agents.config.ts` and pass it to your framework's package:
 
 ```ts
-import { createAgents } from '@accessibletoagents/core';
+defineConfig({
+  name: 'Harbour Bakery',               // Required.
+  description: '…',                     // Top of llms.txt and the agent cards.
+  siteUrl: 'https://harbourbakery.com', // Your public address. See "siteUrl" below.
+  organization: 'Harbour Bakery Ltd',   // Who runs the site. Defaults to name.
+  language: 'en',                       // When your pages don't say (<html lang>).
+
+  pages: [{ path: '/menu', title: 'Menu' }], // Default: every page in /sitemap.xml.
+  exclude: ['/api', '/admin'],          // Paths agents never get (prefixes). This is the default.
+  maxPages: 100,                        // Pages read for llms.txt and search.
+
+  markdown: {
+    enabled: true,
+    contentSelector: '#content',        // Default: <main>, else <article>, else <body> minus header/nav/footer.
+    remove: ['.newsletter-signup'],     // More to leave out of the Markdown.
+  },
+  llmsTxt: true,
+  sitemapMd: true,
+
+  robots: { training: 'block', search: 'allow', user: 'allow', extra: ['Disallow: /drafts/'] },
+  // robots: false,                     // If you make your own robots.txt.
+  contentSignals: { search: true, aiInput: true, aiTrain: false },
+  licence: { permits: ['ai-all'], payment: 'attribution' },
+
+  search: true,
+  mcp: true,
+  a2a: true,
+  apiCatalog: true,
+  agentSkill: true,
+
+  cacheSeconds: 300,                    // How long built Markdown and search data are kept.
+});
+```
+
+Anything you leave out gets its default, and every feature is on unless you switch it off.
+
+## How it works
+
+Your pages' Markdown is made from the pages themselves. When an agent asks for `/menu.md`, the package fetches `/menu` from your own site, as a visitor would see it, takes its main content and converts it. That works however your content is made (MDX, a CMS, a database), with nothing else to set up. Results are kept for `cacheSeconds` and sent with `s-maxage`, so a CDN keeps them too.
+
+The list of pages comes from your `/sitemap.xml`, or from `pages` in the config.
+
+To leave part of a page out of the Markdown, add `data-agents-skip` to it. `aria-hidden` decoration is left out too.
+
+### siteUrl
+
+The package fetches your pages from `siteUrl`. In production it never uses the address a request arrived on, because a request's `Host` header can say anything. On Vercel it falls back to your production domain. Anywhere else, set `siteUrl` (an environment variable is fine): until you do, the agent addresses answer with a message saying so, and the rest of your site carries on as normal. In development, the address you're browsing on is used.
+
+### A site in a folder
+
+If your site lives in a folder (`https://example.com/shop`), put the folder in `siteUrl`: `siteUrl: 'https://example.com/shop'`. Every address agents get is then inside it (`/shop/llms.txt`, `/shop/menu.md`), and the rest of the domain is left alone. (Agents look for `robots.txt` and `/.well-known/` files at the root of a domain, so those only take full effect for a site at the root.)
+
+### robots.txt
+
+The package serves `/robots.txt`. If your site already has one, either remove it or set `robots: false`. To keep your own rules and add the AI crawlers' groups, put them in `robots.extra`.
+
+### Caches in front of your site
+
+Agents asking for `Accept: text/markdown` at a page's normal address get Markdown, so a cache in front of your site must tell them apart from browsers. Markdown answers say `Vary: Accept`; if your CDN ignores that, let agents use the `.md` addresses (which `llms.txt` and the `Link` headers point to).
+
+## Another framework
+
+```ts
+import { createAgents, siteOrigin } from '@accessibletoagents/core';
 
 const agents = createAgents({ name: 'Harbour Bakery', siteUrl: 'https://harbourbakery.com' });
 
 // Early in handling each request:
 const route = agents.match(request);
 if (route) {
-  return agents.handle(request, route);
+  return agents.handle(request, route, siteOrigin(agents.config, new URL(request.url).origin) ?? undefined);
 }
 
 // Otherwise serve the page as usual, and add agents.pageHeaders(request) to its response.
 ```
 
-The site's own pages are fetched (from `siteUrl`) to make their Markdown, with the header `x-accessible-to-agents: fetch`. `match()` returns null for those requests, so serve them as ordinary pages.
-
-The configuration is the same as for the Next.js package: see its README.
+The site's own pages are fetched to make their Markdown, with the header `x-accessible-to-agents: fetch`. `match()` returns null for those requests, so they're served as ordinary pages. For edge runtimes, `@accessibletoagents/core/router` has `createRouter()` (just `match` and `pageHeaders`) without the Markdown converter.
 
 ## Licence
 

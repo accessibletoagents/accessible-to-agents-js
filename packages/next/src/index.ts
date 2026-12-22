@@ -28,7 +28,7 @@
  */
 import { createRouter, type AgentsConfig } from '@accessibletoagents/core/router';
 import { NextResponse, type NextRequest } from 'next/server.js';
-import { ROUTE_HEADER, ROUTE_PATH } from './shared.js';
+import { ROUTE_PATH } from './shared.js';
 
 export { defineConfig, type AgentsConfig } from '@accessibletoagents/core/router';
 export { ROUTE_PATH } from './shared.js';
@@ -47,19 +47,18 @@ export function agentsProxy(config: AgentsConfig, yourProxy?: YourProxy) {
   const router = createRouter(config);
 
   return async function proxy(request: NextRequest): Promise<Response> {
-    // The route folder is only reached through the proxy's own rewrites.
+    // Our own rewrite, when Next.js runs the proxy again for it: let it through.
+    // (The route handler checks every request for itself.)
     const path = request.nextUrl.pathname;
     if (path === ROUTE_PATH || path.startsWith(ROUTE_PATH + '/')) {
-      return new NextResponse('Not found\n', { status: 404 });
+      return NextResponse.next();
     }
 
-    const route = router.match(request);
-    if (route) {
-      const headers = new Headers(request.headers);
-      headers.set(ROUTE_HEADER, JSON.stringify(route));
-      const target = new URL(ROUTE_PATH + path, request.url);
-      target.search = request.nextUrl.search;
-      return NextResponse.rewrite(target, { request: { headers } });
+    if (router.match(request)) {
+      // nextUrl keeps Next.js's basePath (a site in a folder) and the query.
+      const target = request.nextUrl.clone();
+      target.pathname = ROUTE_PATH + path;
+      return NextResponse.rewrite(target);
     }
 
     const response = (await yourProxy?.(request)) ?? NextResponse.next();

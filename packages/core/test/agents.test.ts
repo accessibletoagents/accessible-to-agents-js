@@ -235,6 +235,49 @@ describe('A2A agent and discovery files', () => {
   });
 });
 
+describe('A site in a folder', () => {
+  /** The same bakery, served under /shop: the fake fetch removes the folder. */
+  async function inFolder(path: string, init: RequestInit = {}) {
+    const instance = createAgents({ ...config, siteUrl: `${ORIGIN}/shop` });
+    globalThis.fetch = ((input: string, options?: RequestInit) => {
+      const url = new URL(input);
+      if (!url.pathname.startsWith('/shop')) {
+        return Promise.resolve(new Response('not here', { status: 404 }));
+      }
+      url.pathname = url.pathname.slice('/shop'.length) || '/';
+      const shifted = url.pathname === '/sitemap.xml'
+        ? Promise.resolve(new Response(sitemap.replaceAll(`${ORIGIN}/`, `${ORIGIN}/shop/`), { headers: { 'content-type': 'application/xml' } }))
+        : fakeFetch(url.toString(), options);
+      return shifted;
+    }) as typeof fetch;
+    const request = new Request(ORIGIN + path, init);
+    const route = instance.match(request);
+    return { instance, request, response: route ? await instance.handle(request, route) : null };
+  }
+
+  it('answers inside the folder, with addresses inside it', async () => {
+    const { response } = await inFolder('/shop/menu.md');
+    const markdown = await response!.text();
+    expect(markdown).toContain('# Menu');
+    expect(markdown).toContain(`url: "${ORIGIN}/shop/menu"`);
+
+    const llms = await (await inFolder('/shop/llms.txt')).response!.text();
+    expect(llms).toContain(`- [Menu](${ORIGIN}/shop/menu.md)`);
+    expect(llms).toContain(`- [Harbour Bakery](${ORIGIN}/shop/index.md)`);
+    expect(llms).not.toContain('elsewhere');
+
+    const index = await (await inFolder('/shop/.well-known/agent-skills/index.json')).response!.json();
+    expect((await inFolder(new URL(index.skills[0].url).pathname)).response!.status).toBe(200);
+  });
+
+  it('adds the folder to page headers, and leaves the rest of the domain alone', async () => {
+    const { instance } = await inFolder('/shop/menu');
+    expect(instance.pageHeaders(new Request(`${ORIGIN}/shop/menu`)).link).toContain(`<${ORIGIN}/shop/menu.md>`);
+    expect(instance.pageHeaders(new Request(`${ORIGIN}/shop`)).link).toContain(`<${ORIGIN}/shop/index.md>`);
+    expect((await inFolder('/llms.txt')).response).toBeNull();
+  });
+});
+
 describe('Site', () => {
   it('tidies paths and refuses what agents shouldn’t get', () => {
     const site = new Site(resolveConfig(config), ORIGIN, fakeFetch);

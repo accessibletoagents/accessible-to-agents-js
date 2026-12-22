@@ -27,7 +27,7 @@ import {
 import { estimateTokens } from './markdown.js';
 import { handleA2a, handleMcp } from './protocols.js';
 import { resultsMarkdown, search } from './search.js';
-import { createRouter, signalHeader, type AgentRoute, type Router } from './router.js';
+import { createRouter, localPath, signalHeader, type AgentRoute, type Router } from './router.js';
 import { Site } from './site.js';
 
 export type { AgentRoute } from './router.js';
@@ -106,7 +106,7 @@ export function createAgents(input: AgentsConfig): Agents {
         return json(await skillsIndex(config, o));
       case '/.well-known/agent-skills/SKILL.md': {
         const expected = `/.well-known/agent-skills/${slug(new URL(o).hostname)}/SKILL.md`;
-        return new URL(request.url).pathname === expected
+        return localPath(new URL(request.url).pathname, config.basePath) === expected
           ? new Response(skillMarkdown(config, o), { headers: { 'content-type': MARKDOWN } })
           : new Response('Not found\n', { status: 404, headers: { 'content-type': TEXT } });
       }

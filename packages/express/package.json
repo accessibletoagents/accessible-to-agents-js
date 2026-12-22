@@ -1,0 +1,57 @@
+{
+  "name": "@accessibletoagents/express",
+  "version": "0.1.0",
+  "description": "Make your Express (or any Node.js) site easy and safe for AI agents to read: Markdown pages, llms.txt, AI crawler rules, agent search, an MCP server and an A2A agent, in one middleware.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18.18"
+  },
+  "homepage": "https://accessibletoagents.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/accessibletoagents/accessible-to-agents-js.git",
+    "directory": "packages/express"
+  },
+  "bugs": {
+    "url": "https://github.com/accessibletoagents/accessible-to-agents-js/issues"
+  },
+  "keywords": [
+    "express",
+    "node",
+    "ai",
+    "agents",
+    "llms.txt",
+    "markdown",
+    "mcp",
+    "a2a",
+    "robots.txt",
+    "seo"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@accessibletoagents/core": "0.2.0"
+  },
+  "devDependencies": {
+    "express": "^5.3.0",
+    "@types/express": "^5.0.6"
+  }
+}

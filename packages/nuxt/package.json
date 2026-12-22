@@ -1,0 +1,59 @@
+{
+  "name": "@accessibletoagents/nuxt",
+  "version": "0.1.0",
+  "description": "Make your Nuxt site easy and safe for AI agents to read: Markdown pages, llms.txt, AI crawler rules, agent search, an MCP server and an A2A agent, in one server middleware.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18.18"
+  },
+  "homepage": "https://accessibletoagents.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/accessibletoagents/accessible-to-agents-js.git",
+    "directory": "packages/nuxt"
+  },
+  "bugs": {
+    "url": "https://github.com/accessibletoagents/accessible-to-agents-js/issues"
+  },
+  "keywords": [
+    "nuxt",
+    "vue",
+    "nitro",
+    "ai",
+    "agents",
+    "llms.txt",
+    "markdown",
+    "mcp",
+    "a2a",
+    "robots.txt",
+    "seo"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@accessibletoagents/core": "0.2.0"
+  },
+  "peerDependencies": {
+    "h3": "^1.8.0"
+  },
+  "devDependencies": {
+    "h3": "^1.15.11"
+  }
+}
