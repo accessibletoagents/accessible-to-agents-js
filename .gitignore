@@ -3,3 +3,6 @@ dist/
 .next/
 *.tsbuildinfo
 .env*
+
+# Notes for Claude Code: kept on this machine, not in the public repo.
+CLAUDE.md
