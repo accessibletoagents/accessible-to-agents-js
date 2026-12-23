@@ -1,6 +1,6 @@
 {
   "name": "@accessibletoagents/sveltekit",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Make your SvelteKit site easy and safe for AI agents to read: Markdown pages, llms.txt, AI crawler rules, agent search, an MCP server and an A2A agent, in one hook.",
   "license": "MIT",
   "type": "module",
@@ -12,19 +12,42 @@
       "import": "./dist/index.js"
     }
   },
-  "files": ["dist", "README.md", "LICENSE"],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "sideEffects": false,
-  "engines": { "node": ">=18.18" },
+  "engines": {
+    "node": ">=18.18"
+  },
   "homepage": "https://accessibletoagents.com",
-  "repository": { "type": "git", "url": "git+https://github.com/accessibletoagents/accessible-to-agents-js.git", "directory": "packages/sveltekit" },
-  "bugs": { "url": "https://github.com/accessibletoagents/accessible-to-agents-js/issues" },
-  "keywords": ["sveltekit", "svelte", "ai", "agents", "llms.txt", "markdown", "mcp", "a2a", "robots.txt", "seo"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/accessibletoagents/accessible-to-agents-js.git",
+    "directory": "packages/sveltekit"
+  },
+  "bugs": {
+    "url": "https://github.com/accessibletoagents/accessible-to-agents-js/issues"
+  },
+  "keywords": [
+    "sveltekit",
+    "svelte",
+    "ai",
+    "agents",
+    "llms.txt",
+    "markdown",
+    "mcp",
+    "a2a",
+    "robots.txt",
+    "seo"
+  ],
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@accessibletoagents/core": "0.2.1"
+    "@accessibletoagents/core": "0.3.0"
   },
   "peerDependencies": {
     "@sveltejs/kit": ">=2.0.0"
