@@ -64,6 +64,12 @@ defineConfig({
   agentSkill: true,
 
   cacheSeconds: 300,                    // How long built Markdown and search data are kept.
+
+  insights: {                           // Counting AI agents' visits. Off until you give onVisit or key.
+    onVisit: (visit) => console.log(visit),
+    key: process.env.ATA_INSIGHTS_KEY,  // Accessible to Agents Insights (see below).
+    referrals: true,                    // Count people sent by an AI assistant.
+  },
 });
 ```
 
@@ -93,6 +99,22 @@ The package serves `/robots.txt`. If your site already has one, either remove it
 
 Agents asking for `Accept: text/markdown` at a page's normal address get Markdown, so a cache in front of your site must tell them apart from browsers. Markdown answers say `Vary: Accept`; if your CDN ignores that, let agents use the `.md` addresses (which `llms.txt` and the `Link` headers point to).
 
+### Counting AI agents' visits
+
+With `insights` set up, each visit by an AI agent becomes a `visit`:
+
+```ts
+{ agent: 'GPTBot', category: 'training', path: '/menu', format: 'md' }
+```
+
+- **Counted:** known AI bots (the same list as the robots.txt groups) reading a page, its Markdown, `llms.txt`, `llms-full.txt`, `sitemap.md` or `robots.txt` (`category` is `training`, `search` or `user`); any other client fetching Markdown or those text files (`agent`, named by the first word of its User-Agent, such as `curl`, else "Other agent"); and, with `referrals` on, people arriving from an AI assistant such as ChatGPT or Perplexity (`referral`).
+- **Never counted:** people's ordinary visits, other crawlers, images and other files, prefetches, and pages that fail to load (where the framework lets the package see the response).
+- **Never part of a visit:** IP addresses, cookies, or the full User-Agent.
+
+`onVisit` gets each visit, after the response has gone, to send wherever you like. With `key`, visits also go to [Accessible to Agents Insights](https://accessibletoagents.com/insights), which keeps them and shows them as charts: which agents read which pages, how many got Markdown, and who arrived from AI assistants. It's a paid service with a free plan. Visits are sent after the response (with `waitUntil` on Vercel, Netlify and Cloudflare), with a two-second limit, and a problem reaching it never affects your site. Over your plan's daily limit, sending stops until the next day.
+
+Only requests that reach your app are counted: a page a CDN serves as a static file, without running your app, isn't seen by the package.
+
 ## Another framework
 
 ```ts
@@ -107,9 +129,15 @@ if (route) {
 }
 
 // Otherwise serve the page as usual, and add agents.pageHeaders(request) to its response.
+
+// Counting visits (only with `insights` set up), once you have the response:
+const visit = agents.visit(request, route, { status: response.status, contentType: response.headers.get('content-type') });
+if (visit) {
+  agents.report(visit, request, waitUntil); // waitUntil: the platform's, if it has one.
+}
 ```
 
-The site's own pages are fetched to make their Markdown, with the header `x-accessible-to-agents: fetch`. `match()` returns null for those requests, so they're served as ordinary pages. For edge runtimes, `@accessibletoagents/core/router` has `createRouter()` (just `match` and `pageHeaders`) without the Markdown converter.
+The site's own pages are fetched to make their Markdown, with the header `x-accessible-to-agents: fetch`. `match()` returns null for those requests, so they're served as ordinary pages. For edge runtimes, `@accessibletoagents/core/router` has `createRouter()` (just `match`, `pageHeaders`, `visit` and `report`) without the Markdown converter.
 
 ## Licence
 

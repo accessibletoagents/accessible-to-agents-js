@@ -62,6 +62,7 @@ Every option, with its default, is in the [configuration reference](https://gith
 - **Rendering on demand:** Astro runs middleware on requests only for pages rendered on demand, so the site needs a server adapter (`@astrojs/node`, Vercel, Netlify, …) and `output: 'server'`. A fully static Astro site never reaches the middleware.
 - **Pages:** the package lists your pages from `/sitemap.xml` (add `@astrojs/sitemap`), or set `pages` in the config.
 - **A site in a folder** (Astro's `base`): put the folder in `siteUrl` too, e.g. `https://example.com/blog`.
+- **Counting agents' visits** (`insights`): pages you prerender (`export const prerender = true`, or `output: 'static'`) are served as files, without the middleware, so visits to them aren't counted.
 
 ## How it works
 

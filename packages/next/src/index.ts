@@ -46,7 +46,7 @@ type YourProxy = (request: NextRequest) => Response | NextResponse | undefined |
 export function agentsProxy(config: AgentsConfig, yourProxy?: YourProxy) {
   const router = createRouter(config);
 
-  return async function proxy(request: NextRequest): Promise<Response> {
+  return async function proxy(request: NextRequest, event?: { waitUntil(promise: Promise<unknown>): void }): Promise<Response> {
     // Our own rewrite, when Next.js runs the proxy again for it: let it through.
     // (The route handler checks every request for itself.)
     const path = request.nextUrl.pathname;
@@ -54,7 +54,15 @@ export function agentsProxy(config: AgentsConfig, yourProxy?: YourProxy) {
       return NextResponse.next();
     }
 
-    if (router.match(request)) {
+    const route = router.match(request);
+    // An AI agent's visit (only with `insights` set up), counted after the response. The
+    // proxy can't see the page's response, so a page that turns out to be missing still counts.
+    const visit = router.visit(request, route);
+    if (visit) {
+      router.report(visit, request, event?.waitUntil.bind(event));
+    }
+
+    if (route) {
       // nextUrl keeps Next.js's basePath (a site in a folder) and the query.
       const target = request.nextUrl.clone();
       target.pathname = ROUTE_PATH + path;

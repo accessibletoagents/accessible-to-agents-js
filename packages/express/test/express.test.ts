@@ -6,7 +6,7 @@ import express from 'express';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
-import { clearCache } from '@accessibletoagents/core';
+import { clearCache, type Visit } from '@accessibletoagents/core';
 import { agents } from '../src/index.js';
 
 const page = (title: string, body: string) =>
@@ -29,12 +29,12 @@ async function start(build: (siteUrl: string) => (req: any, res: any) => void, f
   return origin + folder;
 }
 
-function bakeryApp(siteUrl: string, { folder = '', parseJson = false } = {}) {
+function bakeryApp(siteUrl: string, { folder = '', parseJson = false, onVisit = undefined as ((visit: Visit) => void) | undefined } = {}) {
   const site = express.Router();
   if (parseJson) {
     site.use(express.json()); // A body parser before the middleware: it must still get MCP's body.
   }
-  site.use(agents({ name: 'Bakery', siteUrl, pages: [{ path: '/' }, { path: '/menu' }] }));
+  site.use(agents({ name: 'Bakery', siteUrl, pages: [{ path: '/' }, { path: '/menu' }], insights: onVisit ? { onVisit } : undefined }));
   site.get('/', (req, res) => res.send(page('Bakery', '<h1>Fresh bread</h1>')));
   site.get('/menu', (req, res) => res.send(page('Menu', '<h1>Menu</h1><h2>Cakes</h2><p>Carrot cake with walnuts.</p>')));
   const app = express();
@@ -71,6 +71,23 @@ describe('Express', () => {
     clearCache();
     const parsed = await start((siteUrl) => bakeryApp(siteUrl, { parseJson: true }));
     expect((await mcpSearch(parsed)).result.structuredContent.results[0].title).toBe('Cakes');
+  });
+
+  it('counts AI agents’ visits once the response has gone, and never people’s or missing pages', async () => {
+    const visits: Visit[] = [];
+    const site = await start((siteUrl) => bakeryApp(siteUrl, { onVisit: (visit) => void visits.push(visit) }));
+    const gptbot = { 'user-agent': 'Mozilla/5.0 (compatible; GPTBot/1.2; +https://openai.com/gptbot)' };
+    await (await fetch(`${site}/menu`, { headers: gptbot })).text();
+    await (await fetch(`${site}/menu.md`, { headers: gptbot })).text();
+    await (await fetch(`${site}/nowhere`, { headers: gptbot })).text();
+    await (await fetch(`${site}/menu`, { headers: { 'user-agent': 'Mozilla/5.0 Chrome/141.0' } })).text();
+    await (await fetch(`${site}/`, { headers: { 'user-agent': 'Mozilla/5.0 Chrome/141.0', referer: 'https://claude.ai/' } })).text();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(visits).toEqual([
+      { agent: 'GPTBot', category: 'training', path: '/menu', format: 'html' },
+      { agent: 'GPTBot', category: 'training', path: '/menu.md', format: 'md' },
+      { agent: 'Claude', category: 'referral', path: '/', format: 'html' },
+    ]);
   });
 
   it('works mounted in a folder', async () => {

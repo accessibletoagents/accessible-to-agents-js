@@ -58,6 +58,7 @@ Every option, with its default, is in the [configuration reference](https://gith
 - **Pages:** the package lists your pages from `/sitemap.xml`, or set `pages` in the config (`pages: [{ path: '/' }, { path: '/menu' }]`). Many Express sites have no sitemap, so `pages` is the usual choice.
 - **Body parsers:** it reads MCP and A2A posts whether or not `express.json()` runs before it.
 - **Mounted in a folder** (`app.use('/shop', router)`): put the folder in `siteUrl` too, e.g. `https://example.com/shop`.
+- **Counting agents' visits** (`insights`): a visit is counted once the response has been sent, and only for HTML pages that loaded (not 404s or errors).
 
 ## How it works
 

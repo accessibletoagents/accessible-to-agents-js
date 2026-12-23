@@ -16,13 +16,14 @@
  * find its Markdown. Needs a server adapter (adapter-node, Vercel, …): pages
  * prerendered to static files never reach the hook.
  */
-import { createAgents, siteOrigin, siteUrlMissing, type AgentsConfig } from '@accessibletoagents/core';
+import { createAgents, siteOrigin, siteUrlMissing, type AgentRoute, type AgentsConfig } from '@accessibletoagents/core';
 
 export { defineConfig, type AgentsConfig } from '@accessibletoagents/core';
 
 /** The parts of SvelteKit's handle hook used here (SvelteKit 2 and later). */
 interface HandleInput {
-  event: { request: Request };
+  /** platform.context is Cloudflare's (waitUntil). */
+  event: { request: Request; platform?: { context?: { waitUntil?(promise: Promise<unknown>): void } } };
   resolve: (event: any) => Promise<Response>;
 }
 
@@ -34,11 +35,14 @@ export function agentsHandle(config: AgentsConfig) {
     const route = agents.match(request);
     if (route) {
       const origin = siteOrigin(agents.config, new URL(request.url).origin);
-      return origin ? agents.handle(request, route, origin) : siteUrlMissing();
+      const answer = origin ? await agents.handle(request, route, origin) : siteUrlMissing();
+      count(event, route, answer);
+      return answer;
     }
 
     // An ordinary page: point agents to its Markdown.
     const response = await resolve(event);
+    count(event, null, response);
     if (!(response.headers.get('content-type') ?? '').includes('text/html')) {
       return response;
     }
@@ -54,4 +58,13 @@ export function agentsHandle(config: AgentsConfig) {
     }
     return page;
   };
+
+  /** An AI agent's visit (only with `insights` set up), reported after the response. */
+  function count(event: HandleInput['event'], route: AgentRoute | null, response: Response): void {
+    const visit = agents.visit(event.request, route, { status: response.status, contentType: response.headers.get('content-type') });
+    if (visit) {
+      const context = event.platform?.context;
+      agents.report(visit, event.request, context?.waitUntil ? context.waitUntil.bind(context) : undefined);
+    }
+  }
 }

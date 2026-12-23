@@ -35,9 +35,20 @@ export function agents(config: AgentsConfig) {
     try {
       const url = requestUrl(req);
       const headers = toHeaders(req);
-      const route = instance.match(new Request(url, { method: req.method, headers }));
+      const asked = new Request(url, { method: req.method, headers });
+      const route = instance.match(asked);
 
       if (!route) {
+        // An AI agent's visit (only with `insights` set up), counted once the page has been sent.
+        if (instance.config.insights.enabled) {
+          res.once('finish', () => {
+            const contentType = res.getHeader('content-type');
+            const visit = instance.visit(asked, null, { status: res.statusCode, contentType: contentType === undefined ? null : String(contentType) });
+            if (visit) {
+              instance.report(visit, asked);
+            }
+          });
+        }
         // An ordinary page: point agents to its Markdown, then carry on.
         for (const [name, value] of Object.entries(instance.pageHeaders(new Request(url)))) {
           const existing = res.getHeader(name);
@@ -57,6 +68,10 @@ export function agents(config: AgentsConfig) {
         ? await instance.handle(new Request(url, { method: req.method, headers, body }), route, origin)
         : siteUrlMissing();
       await send(response, res);
+      const visit = instance.visit(asked, route, { status: response.status, contentType: response.headers.get('content-type') });
+      if (visit) {
+        instance.report(visit, asked);
+      }
     } catch (error) {
       next(error);
     }

@@ -15,13 +15,15 @@
  * find its Markdown. Middleware runs on requests only for pages rendered on
  * demand, so the site needs an adapter and output: 'server'.
  */
-import { createAgents, siteOrigin, siteUrlMissing, type AgentsConfig } from '@accessibletoagents/core';
+import { createAgents, siteOrigin, siteUrlMissing, type AgentRoute, type AgentsConfig } from '@accessibletoagents/core';
 
 export { defineConfig, type AgentsConfig } from '@accessibletoagents/core';
 
 /** The parts of Astro's middleware context used here (Astro 4 and later). */
 interface Context {
   request: Request;
+  /** On Cloudflare, the adapter puts the platform's context here (waitUntil). */
+  locals?: { runtime?: { ctx?: { waitUntil?(promise: Promise<unknown>): void } } };
 }
 type Next = () => Promise<Response>;
 
@@ -33,11 +35,14 @@ export function agentsMiddleware(config: AgentsConfig) {
     const route = agents.match(request);
     if (route) {
       const origin = siteOrigin(agents.config, new URL(request.url).origin);
-      return origin ? agents.handle(request, route, origin) : siteUrlMissing();
+      const answer = origin ? await agents.handle(request, route, origin) : siteUrlMissing();
+      count(context, route, answer);
+      return answer;
     }
 
     // An ordinary page: point agents to its Markdown.
     const response = await next();
+    count(context, null, response);
     const headers = agents.pageHeaders(request);
     if (!(response.headers.get('content-type') ?? '').includes('text/html')) {
       return response;
@@ -54,4 +59,13 @@ export function agentsMiddleware(config: AgentsConfig) {
     }
     return page;
   };
+
+  /** An AI agent's visit (only with `insights` set up), reported after the response. */
+  function count(context: Context, route: AgentRoute | null, response: Response): void {
+    const visit = agents.visit(context.request, route, { status: response.status, contentType: response.headers.get('content-type') });
+    if (visit) {
+      const ctx = context.locals?.runtime?.ctx;
+      agents.report(visit, context.request, ctx?.waitUntil ? ctx.waitUntil.bind(ctx) : undefined);
+    }
+  }
 }

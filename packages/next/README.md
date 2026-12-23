@@ -84,6 +84,7 @@ Every option, with its default, is in the [configuration reference](https://gith
 
   export const metadata = { alternates: markdownAlternate('/menu') };
   ```
+- **Counting agents' visits** (`insights`): the proxy runs before the page is made, so it can't tell when a page turns out to be missing: an AI bot asking for a page that doesn't exist is counted too. Visits are sent with the proxy's `waitUntil`.
 
 ## How it works
 

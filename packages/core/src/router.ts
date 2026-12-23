@@ -8,6 +8,9 @@
  */
 import { resolveConfig, type AgentsConfig, type ResolvedConfig } from './config.js';
 import { contentSignal } from './discovery.js';
+import { reportVisit, runAfterResponse, visitFor, type Visit, type VisitResponse } from './visits.js';
+
+export type { Visit, VisitResponse, VisitCategory, VisitFormat } from './visits.js';
 
 export { defineConfig, type AgentsConfig } from './config.js';
 
@@ -26,6 +29,18 @@ export interface Router {
    * Link (rel="alternate", type text/markdown), Vary: Accept, Content-Signal.
    */
   pageHeaders(request: Request): Record<string, string>;
+  /**
+   * The AI agent visit this request counts as, or null (people's ordinary
+   * visits, files, or Insights not set up). `route` is what match() returned.
+   * Give `response` when it's known, so only pages that loaded count.
+   */
+  visit(request: Request, route: AgentRoute | null, response?: VisitResponse): Visit | null;
+  /**
+   * Hands the visit to `insights.onVisit` and sends it to Insights, after
+   * the response: pass the platform's `waitUntil` when the framework has one.
+   * Never throws.
+   */
+  report(visit: Visit, request: Request, waitUntil?: (promise: Promise<unknown>) => void): void;
 }
 
 /**
@@ -112,7 +127,24 @@ export function createRouter(input: AgentsConfig): Router {
     return headers;
   }
 
-  return { config, match, pageHeaders };
+  function visit(request: Request, route: AgentRoute | null, response?: VisitResponse): Visit | null {
+    if (!config.insights.enabled || request.headers.get(INTERNAL_HEADER)) {
+      return null;
+    }
+    const url = new URL(request.url);
+    const path = localPath(url.pathname, config.basePath);
+    if (config.basePath !== '' && path === url.pathname) {
+      return null; // Outside the folder the site is in.
+    }
+    return visitFor(config, request, route, path, response);
+  }
+
+  function report(found: Visit, request: Request, waitUntil?: (promise: Promise<unknown>) => void): void {
+    const site = config.siteUrl ? new URL(config.siteUrl).host : new URL(request.url).host;
+    runAfterResponse(reportVisit(config, found, request, site), waitUntil);
+  }
+
+  return { config, match, pageHeaders, visit, report };
 }
 
 export function signalHeader(config: ResolvedConfig): Record<string, string> {

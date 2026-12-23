@@ -54,6 +54,7 @@ Every option, with its default, is in the [configuration reference](https://gith
 - **A server:** server middleware runs for requests the Nuxt server handles (`nuxt build`, Vercel, Netlify, …). A site made with `nuxt generate` is static files and never reaches it.
 - **Pages:** the package lists your pages from `/sitemap.xml` (the `@nuxtjs/sitemap` module makes one), or set `pages` in the config.
 - **A site in a folder** (`app.baseURL`): put the folder in `siteUrl` too, e.g. `https://example.com/shop`.
+- **Counting agents' visits** (`insights`): pages you prerender (`nuxt generate`, or `prerender: true` in `routeRules`) are served as files, without the server middleware, so visits to them aren't counted.
 
 ## How it works
 

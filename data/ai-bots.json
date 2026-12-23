@@ -1,0 +1,221 @@
+{
+    "about": "Known AI crawlers and agents. The one source for the WordPress plugin (data/ai-bots.php), the npm packages (packages/core/src/bots.ts) and the PHP packages: each has a test that fails when its copy differs. ua: text looked for in the User-Agent (case-insensitive; more specific first), null for robots.txt-only tokens.",
+    "bots": [
+        {
+            "id": "gptbot",
+            "name": "GPTBot",
+            "operator": "OpenAI",
+            "token": "GPTBot",
+            "ua": "GPTBot",
+            "category": "training"
+        },
+        {
+            "id": "claudebot",
+            "name": "ClaudeBot",
+            "operator": "Anthropic",
+            "token": "ClaudeBot",
+            "ua": "ClaudeBot",
+            "category": "training"
+        },
+        {
+            "id": "anthropic-ai",
+            "name": "anthropic-ai",
+            "operator": "Anthropic",
+            "token": "anthropic-ai",
+            "ua": "anthropic-ai",
+            "category": "training"
+        },
+        {
+            "id": "google-extended",
+            "name": "Google-Extended",
+            "operator": "Google",
+            "token": "Google-Extended",
+            "ua": null,
+            "category": "training"
+        },
+        {
+            "id": "applebot-extended",
+            "name": "Applebot-Extended",
+            "operator": "Apple",
+            "token": "Applebot-Extended",
+            "ua": null,
+            "category": "training"
+        },
+        {
+            "id": "ccbot",
+            "name": "CCBot",
+            "operator": "Common Crawl",
+            "token": "CCBot",
+            "ua": "CCBot",
+            "category": "training"
+        },
+        {
+            "id": "meta-externalagent",
+            "name": "Meta-ExternalAgent",
+            "operator": "Meta",
+            "token": "meta-externalagent",
+            "ua": "meta-externalagent",
+            "category": "training"
+        },
+        {
+            "id": "bytespider",
+            "name": "Bytespider",
+            "operator": "ByteDance",
+            "token": "Bytespider",
+            "ua": "Bytespider",
+            "category": "training"
+        },
+        {
+            "id": "cohere-training",
+            "name": "Cohere training crawler",
+            "operator": "Cohere",
+            "token": "cohere-training-data-crawler",
+            "ua": "cohere-training-data-crawler",
+            "category": "training"
+        },
+        {
+            "id": "ai2bot",
+            "name": "AI2Bot",
+            "operator": "Allen Institute for AI",
+            "token": "AI2Bot",
+            "ua": "AI2Bot",
+            "category": "training"
+        },
+        {
+            "id": "diffbot",
+            "name": "Diffbot",
+            "operator": "Diffbot",
+            "token": "Diffbot",
+            "ua": "Diffbot",
+            "category": "training"
+        },
+        {
+            "id": "omgilibot",
+            "name": "Omgilibot",
+            "operator": "Webz.io",
+            "token": "omgilibot",
+            "ua": "omgilibot",
+            "category": "training"
+        },
+        {
+            "id": "timpibot",
+            "name": "Timpibot",
+            "operator": "Timpi",
+            "token": "Timpibot",
+            "ua": "Timpibot",
+            "category": "training"
+        },
+        {
+            "id": "oai-searchbot",
+            "name": "OAI-SearchBot",
+            "operator": "OpenAI",
+            "token": "OAI-SearchBot",
+            "ua": "OAI-SearchBot",
+            "category": "search"
+        },
+        {
+            "id": "claude-searchbot",
+            "name": "Claude-SearchBot",
+            "operator": "Anthropic",
+            "token": "Claude-SearchBot",
+            "ua": "Claude-SearchBot",
+            "category": "search"
+        },
+        {
+            "id": "perplexitybot",
+            "name": "PerplexityBot",
+            "operator": "Perplexity",
+            "token": "PerplexityBot",
+            "ua": "PerplexityBot",
+            "category": "search"
+        },
+        {
+            "id": "amazonbot",
+            "name": "Amazonbot",
+            "operator": "Amazon",
+            "token": "Amazonbot",
+            "ua": "Amazonbot",
+            "category": "search"
+        },
+        {
+            "id": "duckassistbot",
+            "name": "DuckAssistBot",
+            "operator": "DuckDuckGo",
+            "token": "DuckAssistBot",
+            "ua": "DuckAssistBot",
+            "category": "search"
+        },
+        {
+            "id": "applebot",
+            "name": "Applebot",
+            "operator": "Apple",
+            "token": "Applebot",
+            "ua": "Applebot",
+            "category": "search"
+        },
+        {
+            "id": "chatgpt-user",
+            "name": "ChatGPT-User",
+            "operator": "OpenAI",
+            "token": "ChatGPT-User",
+            "ua": "ChatGPT-User",
+            "category": "user"
+        },
+        {
+            "id": "claude-user",
+            "name": "Claude-User",
+            "operator": "Anthropic",
+            "token": "Claude-User",
+            "ua": "Claude-User",
+            "category": "user"
+        },
+        {
+            "id": "perplexity-user",
+            "name": "Perplexity-User",
+            "operator": "Perplexity",
+            "token": "Perplexity-User",
+            "ua": "Perplexity-User",
+            "category": "user"
+        },
+        {
+            "id": "meta-externalfetcher",
+            "name": "Meta-ExternalFetcher",
+            "operator": "Meta",
+            "token": "meta-externalfetcher",
+            "ua": "meta-externalfetcher",
+            "category": "user"
+        },
+        {
+            "id": "mistralai-user",
+            "name": "MistralAI-User",
+            "operator": "Mistral",
+            "token": "MistralAI-User",
+            "ua": "MistralAI-User",
+            "category": "user"
+        },
+        {
+            "id": "google-agent",
+            "name": "Google-Agent",
+            "operator": "Google",
+            "token": "Google-Agent",
+            "ua": "Google-Agent",
+            "category": "user"
+        },
+        {
+            "id": "google-gemininotebook",
+            "name": "Gemini Notebook",
+            "operator": "Google",
+            "token": "Google-GeminiNotebook",
+            "ua": "Google-GeminiNotebook",
+            "category": "user"
+        },
+        {
+            "id": "google-notebooklm",
+            "name": "NotebookLM",
+            "operator": "Google",
+            "token": "Google-NotebookLM",
+            "ua": "Google-NotebookLM",
+            "category": "user"
+        }
+    ]
+}

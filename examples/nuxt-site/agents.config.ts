@@ -11,4 +11,8 @@ export default defineConfig({
   pages: bakery.pages.map((page) => ({ path: page.path })),
   robots: { training: 'block' },
   contentSignals: { aiTrain: false },
+  // Accessible to Agents Insights: counts AI agents' visits, only when a key is set.
+  insights: process.env.ATA_INSIGHTS_KEY
+    ? { key: process.env.ATA_INSIGHTS_KEY, endpoint: process.env.ATA_INSIGHTS_ENDPOINT }
+    : undefined,
 });

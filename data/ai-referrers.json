@@ -1,0 +1,104 @@
+{
+    "about": "AI assistants that send people to sites: referrer hosts (subdomains match too) and utm_source values. Same sources as ai-bots.json.",
+    "referrers": [
+        {
+            "name": "ChatGPT",
+            "hosts": [
+                "chatgpt.com",
+                "chat.openai.com"
+            ],
+            "utm": [
+                "chatgpt.com",
+                "chatgpt"
+            ]
+        },
+        {
+            "name": "Perplexity",
+            "hosts": [
+                "perplexity.ai"
+            ],
+            "utm": [
+                "perplexity",
+                "perplexity.ai"
+            ]
+        },
+        {
+            "name": "Claude",
+            "hosts": [
+                "claude.ai"
+            ],
+            "utm": [
+                "claude.ai",
+                "claude"
+            ]
+        },
+        {
+            "name": "Gemini",
+            "hosts": [
+                "gemini.google.com",
+                "bard.google.com"
+            ],
+            "utm": [
+                "gemini"
+            ]
+        },
+        {
+            "name": "Copilot",
+            "hosts": [
+                "copilot.microsoft.com",
+                "copilot.cloud.microsoft"
+            ],
+            "utm": [
+                "copilot",
+                "copilot.com"
+            ]
+        },
+        {
+            "name": "Meta AI",
+            "hosts": [
+                "meta.ai"
+            ],
+            "utm": [
+                "meta.ai"
+            ]
+        },
+        {
+            "name": "DeepSeek",
+            "hosts": [
+                "chat.deepseek.com"
+            ],
+            "utm": [
+                "deepseek"
+            ]
+        },
+        {
+            "name": "Grok",
+            "hosts": [
+                "grok.com"
+            ],
+            "utm": [
+                "grok",
+                "grok.com"
+            ]
+        },
+        {
+            "name": "Mistral",
+            "hosts": [
+                "chat.mistral.ai"
+            ],
+            "utm": [
+                "mistral",
+                "chat.mistral.ai"
+            ]
+        },
+        {
+            "name": "You.com",
+            "hosts": [
+                "you.com"
+            ],
+            "utm": [
+                "you.com"
+            ]
+        }
+    ]
+}

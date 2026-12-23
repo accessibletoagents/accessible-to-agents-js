@@ -63,6 +63,7 @@ Every option, with its default, is in the [configuration reference](https://gith
 - **Pages:** the package lists your pages from `/sitemap.xml`, or set `pages` in the config.
 - **A site in a folder** (`paths.base`): put the folder in `siteUrl` too, e.g. `https://example.com/shop`.
 - **MCP and A2A clients** post JSON, which SvelteKit accepts. SvelteKit's own protection refuses cross-site *form* posts before any hook runs, so a test with `curl -d` needs `-H 'content-type: application/json'`.
+- **Counting agents' visits** (`insights`): pages you prerender (`export const prerender = true`) are served as files, without the `handle` hook, so visits to them aren't counted.
 
 ## How it works
 

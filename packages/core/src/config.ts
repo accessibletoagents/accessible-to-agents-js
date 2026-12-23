@@ -9,6 +9,8 @@
  * the resolved config.
  */
 
+import { INSIGHTS_ENDPOINT, type Visit } from './visits.js';
+
 /** Allow or block a group of AI crawlers in robots.txt. */
 export type CrawlerRule = 'allow' | 'block';
 
@@ -117,6 +119,26 @@ export interface AgentsConfig {
 
   /** How long built Markdown, llms.txt and search data are kept, in seconds. Default 300. */
   cacheSeconds?: number;
+
+  /**
+   * Counting AI agents' visits. Off until you give `onVisit` or `key`.
+   * People's ordinary visits are never counted, and no IP address or full
+   * User-Agent is part of a visit.
+   */
+  insights?: {
+    /** Called for each visit by an AI agent (and each person sent by an AI assistant), after the response. */
+    onVisit?: (visit: Visit, request: Request) => void | Promise<void>;
+    /**
+     * Your Accessible to Agents Insights key (a paid service, with a free
+     * plan): visits are sent there and shown at accessibletoagents.com.
+     * Keep it in an environment variable, e.g. process.env.ATA_INSIGHTS_KEY.
+     */
+    key?: string;
+    /** Count people who arrive from an AI assistant (ChatGPT, Perplexity…). Default true. */
+    referrals?: boolean;
+    /** Where visits are sent. Leave as it is. */
+    endpoint?: string;
+  };
 }
 
 /** The config with every default filled in. */
@@ -143,6 +165,14 @@ export interface ResolvedConfig {
   apiCatalog: boolean;
   agentSkill: boolean;
   cacheSeconds: number;
+  insights: {
+    /** True when there's somewhere for visits to go (onVisit or key). */
+    enabled: boolean;
+    onVisit: ((visit: Visit, request: Request) => void | Promise<void>) | null;
+    key: string | null;
+    referrals: boolean;
+    endpoint: string;
+  };
 }
 
 /** Type help for config files: `export default defineConfig({ … })`. */
@@ -202,5 +232,12 @@ export function resolveConfig(config: AgentsConfig): ResolvedConfig {
     apiCatalog: config.apiCatalog ?? true,
     agentSkill: config.agentSkill ?? true,
     cacheSeconds: config.cacheSeconds ?? 300,
+    insights: {
+      enabled: Boolean(config.insights?.onVisit || config.insights?.key),
+      onVisit: config.insights?.onVisit ?? null,
+      key: config.insights?.key?.trim() || null,
+      referrals: config.insights?.referrals ?? true,
+      endpoint: config.insights?.endpoint ?? INSIGHTS_ENDPOINT,
+    },
   };
 }
