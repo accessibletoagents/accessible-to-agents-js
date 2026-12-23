@@ -46,4 +46,7 @@ export const AI_BOTS: AiBot[] = [
   { token: 'Perplexity-User', operator: 'Perplexity', category: 'user' },
   { token: 'meta-externalfetcher', operator: 'Meta', category: 'user' },
   { token: 'MistralAI-User', operator: 'Mistral', category: 'user' },
+  { token: 'Google-Agent', operator: 'Google', category: 'user' }, // Google's agents that browse and act for a user (Gemini's agent among them).
+  { token: 'Google-GeminiNotebook', operator: 'Google', category: 'user' }, // Gemini Notebook sources (formerly NotebookLM).
+  { token: 'Google-NotebookLM', operator: 'Google', category: 'user' },
 ];
