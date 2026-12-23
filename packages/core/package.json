@@ -1,6 +1,6 @@
 {
   "name": "@accessibletoagents/core",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Make any website easy and safe for AI agents to read: Markdown pages, llms.txt, AI crawler rules, agent search, an MCP server and an A2A agent. Framework-agnostic (web Request/Response).",
   "license": "MIT",
   "type": "module",

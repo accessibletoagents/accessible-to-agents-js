@@ -1,5 +1,5 @@
 {
-    "about": "Known AI crawlers and agents. The one source for the WordPress plugin (data/ai-bots.php), the npm packages (packages/core/src/bots.ts) and the PHP packages: each has a test that fails when its copy differs. ua: text looked for in the User-Agent (case-insensitive; more specific first), null for robots.txt-only tokens.",
+    "about": "Known AI crawlers and agents. The one source for the WordPress plugin (data/ai-bots.php), the npm packages (packages/core/src/bots.ts) and the PHP packages: each has a test that fails when its copy differs. category: training, search or user (the three robots.txt groups), or search-engine (Googlebot and Bingbot: counted by Insights, never written into robots.txt, since blocking them takes a site out of search). ua: text looked for in the User-Agent (case-insensitive; more specific first), null for robots.txt-only tokens.",
     "bots": [
         {
             "id": "gptbot",
@@ -106,6 +106,54 @@
             "category": "training"
         },
         {
+            "id": "reflectionbot",
+            "name": "Reflectionbot",
+            "operator": "Reflection AI",
+            "token": "Reflectionbot",
+            "ua": "Reflectionbot",
+            "category": "training"
+        },
+        {
+            "id": "grokbot",
+            "name": "GrokBot",
+            "operator": "xAI",
+            "token": "GrokBot",
+            "ua": "GrokBot",
+            "category": "training"
+        },
+        {
+            "id": "xai-grok",
+            "name": "xAI-Grok",
+            "operator": "xAI",
+            "token": "xAI-Grok",
+            "ua": "xAI-Grok",
+            "category": "training"
+        },
+        {
+            "id": "deepseekbot",
+            "name": "DeepSeekBot",
+            "operator": "DeepSeek",
+            "token": "DeepSeekBot",
+            "ua": "DeepSeekBot",
+            "category": "training"
+        },
+        {
+            "id": "kimibot",
+            "name": "KimiBot",
+            "operator": "Moonshot AI",
+            "token": "KimiBot",
+            "ua": "KimiBot",
+            "category": "training"
+        },
+        {
+            "id": "tiktokspider",
+            "name": "TikTokSpider",
+            "operator": "ByteDance",
+            "token": "TikTokSpider",
+            "ua": "TikTokSpider",
+            "category": "training"
+        },
+        {
             "id": "oai-searchbot",
             "name": "OAI-SearchBot",
             "operator": "OpenAI",
@@ -154,6 +202,78 @@
             "category": "search"
         },
         {
+            "id": "meta-webindexer",
+            "name": "Meta-WebIndexer",
+            "operator": "Meta",
+            "token": "meta-webindexer",
+            "ua": "meta-webindexer",
+            "category": "search"
+        },
+        {
+            "id": "exasearchbot",
+            "name": "ExaSearchBot",
+            "operator": "Exa",
+            "token": "ExaSearchBot",
+            "ua": "ExaSearchBot",
+            "category": "search"
+        },
+        {
+            "id": "sofyabot",
+            "name": "SofyaBot",
+            "operator": "Sofya",
+            "token": "SofyaBot",
+            "ua": "SofyaBot",
+            "category": "search"
+        },
+        {
+            "id": "keenablebot",
+            "name": "KeenableBot",
+            "operator": "Keenable",
+            "token": "KeenableBot",
+            "ua": "KeenableBot",
+            "category": "search"
+        },
+        {
+            "id": "shapbot",
+            "name": "ShapBot",
+            "operator": "Parallel",
+            "token": "ShapBot",
+            "ua": "ShapBot",
+            "category": "search"
+        },
+        {
+            "id": "kimi-searchbot",
+            "name": "Kimi-SearchBot",
+            "operator": "Moonshot AI",
+            "token": "Kimi-SearchBot",
+            "ua": "Kimi-SearchBot",
+            "category": "search"
+        },
+        {
+            "id": "amzn-searchbot",
+            "name": "Amzn-SearchBot",
+            "operator": "Amazon",
+            "token": "Amzn-SearchBot",
+            "ua": "Amzn-SearchBot",
+            "category": "search"
+        },
+        {
+            "id": "bravebot",
+            "name": "Bravebot",
+            "operator": "Brave",
+            "token": "Bravebot",
+            "ua": "Bravebot",
+            "category": "search"
+        },
+        {
+            "id": "youbot",
+            "name": "YouBot",
+            "operator": "You.com",
+            "token": "YouBot",
+            "ua": "YouBot",
+            "category": "search"
+        },
+        {
             "id": "chatgpt-user",
             "name": "ChatGPT-User",
             "operator": "OpenAI",
@@ -194,6 +314,54 @@
             "category": "user"
         },
         {
+            "id": "exauser",
+            "name": "ExaUser",
+            "operator": "Exa",
+            "token": "ExaUser",
+            "ua": "ExaUser",
+            "category": "user"
+        },
+        {
+            "id": "sofya-user",
+            "name": "Sofya-User",
+            "operator": "Sofya",
+            "token": "Sofya-User",
+            "ua": "Sofya-User",
+            "category": "user"
+        },
+        {
+            "id": "keenable-user",
+            "name": "Keenable-User",
+            "operator": "Keenable",
+            "token": "Keenable-User",
+            "ua": "Keenable-User",
+            "category": "user"
+        },
+        {
+            "id": "kimi-user",
+            "name": "Kimi-User",
+            "operator": "Moonshot AI",
+            "token": "Kimi-User",
+            "ua": "Kimi-User",
+            "category": "user"
+        },
+        {
+            "id": "amzn-user",
+            "name": "Amzn-User",
+            "operator": "Amazon",
+            "token": "Amzn-User",
+            "ua": "Amzn-User",
+            "category": "user"
+        },
+        {
+            "id": "manus-user",
+            "name": "Manus-User",
+            "operator": "Manus",
+            "token": "Manus-User",
+            "ua": "Manus-User",
+            "category": "user"
+        },
+        {
             "id": "google-agent",
             "name": "Google-Agent",
             "operator": "Google",
@@ -216,6 +384,38 @@
             "token": "Google-NotebookLM",
             "ua": "Google-NotebookLM",
             "category": "user"
+        },
+        {
+            "id": "google-urlcontext",
+            "name": "GoogleAgent-URLContext",
+            "operator": "Google",
+            "token": "GoogleAgent-URLContext",
+            "ua": "GoogleAgent-URLContext",
+            "category": "user"
+        },
+        {
+            "id": "gemini-deep-research",
+            "name": "Gemini-Deep-Research",
+            "operator": "Google",
+            "token": "Gemini-Deep-Research",
+            "ua": "Gemini-Deep-Research",
+            "category": "user"
+        },
+        {
+            "id": "googlebot",
+            "name": "Googlebot",
+            "operator": "Google",
+            "token": "Googlebot",
+            "ua": "Googlebot",
+            "category": "search-engine"
+        },
+        {
+            "id": "bingbot",
+            "name": "Bingbot",
+            "operator": "Microsoft",
+            "token": "bingbot",
+            "ua": "bingbot",
+            "category": "search-engine"
         }
     ]
 }

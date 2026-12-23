@@ -79,7 +79,8 @@ export function robotsTxt(config: ResolvedConfig, origin: string): string {
     out += `Content-Signal: ${signal}\n`;
   }
 
-  const groups: Array<[BotCategory, string]> = [
+  // Search engines (Googlebot, Bingbot) are never written here: blocking them would take the site out of search.
+  const groups: Array<[Exclude<BotCategory, 'search-engine'>, string]> = [
     ['training', 'AI crawlers that collect content to train models'],
     ['search', 'AI search crawlers'],
     ['user', 'AI agents fetching a page for a person'],

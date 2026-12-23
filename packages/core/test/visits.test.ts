@@ -53,6 +53,16 @@ describe('Which requests count', () => {
     expect(visitOf('/robots.txt', { 'user-agent': GPTBOT })).toMatchObject({ format: 'txt' });
   });
 
+  it('Gemini’s fetchers, and the search engines Gemini and Copilot read through', () => {
+    // Seen from Gemini Deep Research on a real site: its URL-context fetcher, then Googlebot fetching the pages it researched.
+    expect(visitOf('/guide', { 'user-agent': 'GoogleAgent-URLContext' })).toMatchObject({ agent: 'GoogleAgent-URLContext', category: 'user', format: 'html' });
+    const googlebot = 'Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/99.0.4844.84 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
+    expect(visitOf('/forms', { 'user-agent': googlebot })).toMatchObject({ agent: 'Googlebot', category: 'search-engine', format: 'html' });
+    expect(visitOf('/robots.txt', { 'user-agent': googlebot })).toBeNull(); // Every crawler reads it.
+    expect(visitOf('/', { 'user-agent': 'SofyaBot/1.0 (+https://sofya.co/bot)' })).toMatchObject({ agent: 'SofyaBot', category: 'search' });
+    expect(visitOf('/', { 'user-agent': 'Mozilla/5.0 (compatible; ExaUser/1.0; +https://exauser.crawler.exa.ai)' })).toMatchObject({ agent: 'ExaUser', category: 'user' });
+  });
+
   it('another client fetching Markdown, by its first User-Agent word only', () => {
     expect(visitOf('/menu', { 'user-agent': 'curl/8.5.0', accept: 'text/markdown' })).toEqual({ agent: 'curl', category: 'agent', path: '/menu', format: 'md' });
     expect(visitOf('/menu.md', { 'user-agent': BROWSER })).toMatchObject({ agent: 'Other agent', category: 'agent' });

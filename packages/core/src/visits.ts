@@ -101,7 +101,7 @@ export function visitFor(
     if (route.kind === 'file' && !TEXT_FILES.has(route.name)) {
       return null; // MCP, A2A, search and the JSON files are answers, not pages read (questions are counted by handle()).
     }
-    if (route.kind === 'file' && route.name === '/robots.txt' && !bot) {
+    if (route.kind === 'file' && route.name === '/robots.txt' && (!bot || bot.category === 'search-engine')) {
       return null; // Every crawler reads robots.txt: only AI bots' reads are interesting.
     }
     const format: VisitFormat = route.kind === 'markdown' || route.name === '/sitemap.md' ? 'md' : 'txt';
@@ -150,8 +150,8 @@ function visitDetails(config: ResolvedConfig, request: Request, bot: AiBot | nul
 
 /** Whether the robots.txt this package writes tells the bot not to read the path. */
 export function blockedByRobots(config: ResolvedConfig, bot: AiBot, path: string): boolean {
-  if (!config.robots || path === '/robots.txt') {
-    return false;
+  if (!config.robots || path === '/robots.txt' || bot.category === 'search-engine') {
+    return false; // Search engines are never in the robots.txt this package writes.
   }
   if (config.robots[bot.category] === 'block') {
     return true;

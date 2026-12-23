@@ -107,8 +107,8 @@ With `insights` set up, each visit by an AI agent becomes a `visit`:
 { agent: 'GPTBot', category: 'training', path: '/menu', format: 'md' }
 ```
 
-- **Counted:** known AI bots (the same list as the robots.txt groups) reading a page, its Markdown, `llms.txt`, `llms-full.txt`, `sitemap.md` or `robots.txt` (`category` is `training`, `search` or `user`); any other client fetching Markdown or those text files (`agent`, named by the first word of its User-Agent, such as `curl`, else "Other agent"); and, with `referrals` on, people arriving from an AI assistant such as ChatGPT or Perplexity (`referral`).
-- **Never counted:** people's ordinary visits, other crawlers, images and other files, and prefetches.
+- **Counted:** known AI bots (the same list as the robots.txt groups) reading a page, its Markdown, `llms.txt`, `llms-full.txt`, `sitemap.md` or `robots.txt` (`category` is `training`, `search` or `user`); any other client fetching Markdown or those text files (`agent`, named by the first word of its User-Agent, such as `curl`, else "Other agent"); search engines' crawlers, Googlebot and Bingbot, reading a page or its Markdown (`search-engine`: Google's and Microsoft's AI fetch pages through them, so Gemini's research shows up as Googlebot; never written into `robots.txt`, and Insights counts them apart from AI agents and outside your plan's daily limit); and, with `referrals` on, people arriving from an AI assistant such as ChatGPT or Perplexity (`referral`).
+- **Never counted:** people's ordinary visits, other crawlers, search engines reading `robots.txt`, images and other files, and prefetches.
 - **Never part of a visit:** IP addresses, cookies, or the full User-Agent.
 
 When they're known, a visit also has:

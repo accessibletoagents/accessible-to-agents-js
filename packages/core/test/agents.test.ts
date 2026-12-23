@@ -153,6 +153,8 @@ describe('llms.txt and the page lists', () => {
 describe('robots.txt, content signals and the licence', () => {
   it('blocks training crawlers and allows the rest', () => {
     const robots = robotsTxt(resolveConfig(config), ORIGIN);
+    expect(robots).not.toMatch(/Googlebot|bingbot/i); // Search engines: never blocked by this package.
+    expect(robots).toContain('User-agent: GrokBot');
     expect(robots).toContain('Content-Signal: search=yes, ai-input=yes, ai-train=no');
     expect(robots).toMatch(/# AI crawlers that collect content to train models: blocked\nUser-agent: GPTBot\n[\s\S]*?Disallow: \/\n/);
     expect(robots).toMatch(/# AI search crawlers: allowed\nUser-agent: OAI-SearchBot[\s\S]*?Disallow: \/api\nDisallow: \/admin\n/);
