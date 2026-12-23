@@ -15,11 +15,24 @@
  * No Node.js APIs here: this runs in edge runtimes (Next.js middleware).
  */
 import type { ResolvedConfig } from './config.js';
-import { detectBot, type BotCategory } from './bots.js';
+import { detectBot, type AiBot, type BotCategory } from './bots.js';
+import { ipInRanges } from './ip.js';
 import { detectReferrer } from './referrers.js';
 
 export type VisitCategory = BotCategory | 'agent' | 'referral';
-export type VisitFormat = 'md' | 'html' | 'txt';
+/** md, html and txt are reads; api is a question asked through search, MCP or A2A. */
+export type VisitFormat = 'md' | 'html' | 'txt' | 'api';
+
+/** A question an agent asked the site: through /.well-known/search, an MCP tool, or the A2A agent. */
+export interface VisitQuery {
+  source: 'search' | 'mcp' | 'a2a';
+  /** The MCP tool (search, get-page, list-pages); "search" or "message" otherwise. */
+  tool: string;
+  /** What was asked, with email addresses and long numbers masked. Empty for list-pages. */
+  text: string;
+  /** How many results it found (0: nothing). */
+  results: number;
+}
 
 export interface Visit {
   /** The bot's name (GPTBot), a client's first User-Agent word (curl), or the assistant that sent a person (ChatGPT). */
@@ -30,12 +43,26 @@ export interface Visit {
   path: string;
   /** What was served: the HTML page, its Markdown, or a text file (llms.txt, robots.txt). */
   format: VisitFormat;
+  /** The response's HTTP status, when known (404s are counted too: agents asking for missing pages). */
+  status?: number;
+  /** The size of what was sent, in bytes, when known. */
+  bytes?: number;
+  /** "blocked": a crawler read a page your robots.txt tells it not to. */
+  robots?: 'blocked';
+  /** Whether the visit came from the bot's published IP ranges (checked on your server; the address is never sent). Absent when the bot publishes none. */
+  verified?: boolean;
+  /** The visitor's country (two letters), when your host adds it (Cloudflare, Vercel, CloudFront). */
+  country?: string;
+  /** For format "api": what was asked. */
+  query?: VisitQuery;
 }
 
 /** What the response turned out to be, when the framework knows it. Leave out to count without checking. */
 export interface VisitResponse {
   status: number;
   contentType: string | null;
+  /** The body's size in bytes, when the framework knows it. */
+  contentLength?: number | null;
 }
 
 /** Where `insights.key` sends visits. */
@@ -68,39 +95,104 @@ export function visitFor(
   const userAgent = request.headers.get('user-agent') ?? '';
   const bot = detectBot(userAgent);
   const cleanPath = path.slice(0, MAX_PATH) || '/';
+  const details = visitDetails(config, request, bot, cleanPath, response);
 
   if (route) {
     if (route.kind === 'file' && !TEXT_FILES.has(route.name)) {
-      return null; // MCP, A2A, search and the JSON files are answers, not pages read.
+      return null; // MCP, A2A, search and the JSON files are answers, not pages read (questions are counted by handle()).
     }
     if (route.kind === 'file' && route.name === '/robots.txt' && !bot) {
       return null; // Every crawler reads robots.txt: only AI bots' reads are interesting.
     }
-    if (response && response.status >= 400) {
-      return null;
-    }
     const format: VisitFormat = route.kind === 'markdown' || route.name === '/sitemap.md' ? 'md' : 'txt';
     return bot
-      ? { agent: bot.name, category: bot.category, path: cleanPath, format }
-      : { agent: otherAgentName(userAgent), category: 'agent', path: cleanPath, format };
+      ? { agent: bot.name, category: bot.category, path: cleanPath, format, ...details }
+      : { agent: otherAgentName(userAgent), category: 'agent', path: cleanPath, format, ...details };
   }
 
   // An ordinary page. Skip what isn't a page view: files, prefetches and Next.js's client-side navigations.
   if (!looksLikePage(path) || isBackgroundRequest(request)) {
     return null;
   }
-  if (response && (response.status >= 400 || !(response.contentType ?? '').includes('text/html'))) {
+  // A page that loaded counts when it's HTML; one that failed (a 404) counts whatever it is, so missing pages show.
+  if (response && response.status < 400 && !(response.contentType ?? '').includes('text/html')) {
     return null;
   }
   if (bot) {
-    return { agent: bot.name, category: bot.category, path: cleanPath, format: 'html' };
+    return { agent: bot.name, category: bot.category, path: cleanPath, format: 'html', ...details };
   }
   if (!config.insights.referrals) {
     return null;
   }
   const url = new URL(request.url);
   const source = detectReferrer(request.headers.get('referer') ?? '', url.searchParams.get('utm_source') ?? '');
-  return source ? { agent: source, category: 'referral', path: cleanPath, format: 'html' } : null;
+  return source ? { agent: source, category: 'referral', path: cleanPath, format: 'html', ...details } : null;
+}
+
+/** The visit's extra details: status, size, robots.txt, country. */
+function visitDetails(config: ResolvedConfig, request: Request, bot: AiBot | null, path: string, response?: VisitResponse): Partial<Visit> {
+  const details: Partial<Visit> = {};
+  if (response) {
+    details.status = response.status;
+    if (response.contentLength != null && response.contentLength >= 0) {
+      details.bytes = Math.round(response.contentLength);
+    }
+  }
+  if (bot && blockedByRobots(config, bot, path)) {
+    details.robots = 'blocked';
+  }
+  const country = countryOf(request);
+  if (country) {
+    details.country = country;
+  }
+  return details;
+}
+
+/** Whether the robots.txt this package writes tells the bot not to read the path. */
+export function blockedByRobots(config: ResolvedConfig, bot: AiBot, path: string): boolean {
+  if (!config.robots || path === '/robots.txt') {
+    return false;
+  }
+  if (config.robots[bot.category] === 'block') {
+    return true;
+  }
+  // Disallow lines match by prefix, as crawlers read them.
+  return config.exclude.some((excluded) => excluded !== '' && path.startsWith(excluded));
+}
+
+/** The two-letter country hosts and CDNs add to requests. */
+function countryOf(request: Request): string | null {
+  const headers = request.headers;
+  const value = (headers.get('cf-ipcountry') ?? headers.get('x-vercel-ip-country') ?? headers.get('cloudfront-viewer-country') ?? '').toUpperCase();
+  return /^[A-Z]{2}$/.test(value) && value !== 'XX' && value !== 'T1' ? value : null;
+}
+
+/** The visit for a question an agent asked (search, MCP, A2A), or null without Insights. */
+export function queryVisit(config: ResolvedConfig, request: Request, path: string, query: VisitQuery): Visit | null {
+  if (!config.insights.enabled) {
+    return null;
+  }
+  const userAgent = request.headers.get('user-agent') ?? '';
+  const bot = detectBot(userAgent);
+  const visit: Visit = {
+    agent: bot ? bot.name : otherAgentName(userAgent),
+    category: bot ? bot.category : 'agent',
+    path,
+    format: 'api',
+    query: { ...query, text: maskQuery(query.text) },
+  };
+  const country = countryOf(request);
+  return country ? { ...visit, country } : visit;
+}
+
+/** Email addresses and long numbers (phone, card, order numbers) never leave the site. */
+export function maskQuery(text: string): string {
+  return text
+    .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '[email]')
+    .replace(/\d[\d\s-]{5,}\d/g, '[number]')
+    .replace(/[\u0000-\u001f]/g, ' ')
+    .trim()
+    .slice(0, 120);
 }
 
 /**
@@ -108,8 +200,14 @@ export function visitFor(
  * key. Never throws and never takes long (2 seconds at most): call it after
  * the response is on its way, with `waitUntil` where the platform has one.
  */
-export async function reportVisit(config: ResolvedConfig, visit: Visit, request: Request, site: string): Promise<void> {
+export async function reportVisit(config: ResolvedConfig, visit: Visit, request: Request, site: string, ip?: string | null): Promise<void> {
   const { onVisit, key, endpoint } = config.insights;
+  if (key && visit.category !== 'referral' && visit.category !== 'agent') {
+    const verified = await verifyBot(endpoint, visit.agent, ip ?? clientIp(request));
+    if (verified !== null) {
+      visit = { ...visit, verified };
+    }
+  }
   if (onVisit) {
     try {
       await onVisit(visit, request);
@@ -147,9 +245,56 @@ async function sendVisit(endpoint: string, key: string, site: string, visit: Vis
   }
 }
 
-/** For tests: forget any pause after "limit reached". */
+/** For tests: forget any pause after "limit reached", and the bots' IP ranges. */
 export function clearInsightsPause(): void {
   pausedUntil.clear();
+  ranges = null;
+}
+
+/**
+ * The IP ranges AI companies publish for their bots, by bot name, fetched
+ * from Insights (which gathers them each day) and kept for a day.
+ */
+let ranges: { bots: Record<string, string[]>; until: number } | null = null;
+
+async function botRanges(endpoint: string): Promise<Record<string, string[]>> {
+  if (ranges && ranges.until > Date.now()) {
+    return ranges.bots;
+  }
+  let bots: Record<string, string[]> = {};
+  try {
+    const response = await fetch(new URL('/v1/ranges', endpoint), { signal: AbortSignal.timeout(SEND_TIMEOUT_MS) });
+    if (response.ok) {
+      const body = (await response.json()) as { bots?: Record<string, string[]> };
+      bots = body.bots ?? {};
+    }
+  } catch {
+    // Unreachable: visits go without "verified" for now, and it's asked again in an hour.
+    ranges = { bots, until: Date.now() + 60 * 60 * 1000 };
+    return bots;
+  }
+  ranges = { bots, until: Date.now() + 24 * 60 * 60 * 1000 };
+  return bots;
+}
+
+/** true or false when the bot publishes its IP ranges and the address is known; else null. */
+async function verifyBot(endpoint: string, agent: string, ip: string | null): Promise<boolean | null> {
+  if (!ip) {
+    return null;
+  }
+  const list = (await botRanges(endpoint))[agent];
+  return list && list.length ? ipInRanges(ip, list) : null;
+}
+
+/** The visitor's address, from the headers hosts and proxies add. Used only to check bots' ranges: never sent or kept. */
+function clientIp(request: Request): string | null {
+  const headers = request.headers;
+  const value =
+    headers.get('cf-connecting-ip') ??
+    headers.get('x-real-ip') ??
+    headers.get('x-vercel-forwarded-for') ??
+    (headers.get('x-forwarded-for') ?? '').split(',')[0];
+  return value ? value.trim() : null;
 }
 
 /**

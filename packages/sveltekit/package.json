@@ -1,6 +1,6 @@
 {
   "name": "@accessibletoagents/sveltekit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Make your SvelteKit site easy and safe for AI agents to read: Markdown pages, llms.txt, AI crawler rules, agent search, an MCP server and an A2A agent, in one hook.",
   "license": "MIT",
   "type": "module",
@@ -47,7 +47,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@accessibletoagents/core": "0.3.0"
+    "@accessibletoagents/core": "0.4.0"
   },
   "peerDependencies": {
     "@sveltejs/kit": ">=2.0.0"

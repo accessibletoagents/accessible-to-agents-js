@@ -7,7 +7,7 @@ export { createAgents, type Agents, type AgentRoute } from './handler.js';
 export { defineConfig, resolveConfig, type AgentsConfig, type ResolvedConfig, type PageEntry, type CrawlerRule } from './config.js';
 export { AI_BOTS, detectBot, type AiBot, type BotCategory } from './bots.js';
 export { AI_REFERRERS, detectReferrer, type AiReferrer } from './referrers.js';
-export { INSIGHTS_ENDPOINT, type Visit, type VisitCategory, type VisitFormat, type VisitResponse } from './visits.js';
+export { INSIGHTS_ENDPOINT, maskQuery, type Visit, type VisitCategory, type VisitFormat, type VisitQuery, type VisitResponse } from './visits.js';
 export { htmlToMarkdown, estimateTokens, type MarkdownPage } from './markdown.js';
 export { createRouter, INTERNAL_HEADER, type Router } from './router.js';
 export { Site, clearCache, type SiteDocument } from './site.js';

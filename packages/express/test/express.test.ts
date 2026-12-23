@@ -73,7 +73,7 @@ describe('Express', () => {
     expect((await mcpSearch(parsed)).result.structuredContent.results[0].title).toBe('Cakes');
   });
 
-  it('counts AI agents’ visits once the response has gone, and never people’s or missing pages', async () => {
+  it('counts AI agents’ visits once the response has gone, missing pages with their status, and never people’s visits', async () => {
     const visits: Visit[] = [];
     const site = await start((siteUrl) => bakeryApp(siteUrl, { onVisit: (visit) => void visits.push(visit) }));
     const gptbot = { 'user-agent': 'Mozilla/5.0 (compatible; GPTBot/1.2; +https://openai.com/gptbot)' };
@@ -83,11 +83,13 @@ describe('Express', () => {
     await (await fetch(`${site}/menu`, { headers: { 'user-agent': 'Mozilla/5.0 Chrome/141.0' } })).text();
     await (await fetch(`${site}/`, { headers: { 'user-agent': 'Mozilla/5.0 Chrome/141.0', referer: 'https://claude.ai/' } })).text();
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(visits).toEqual([
-      { agent: 'GPTBot', category: 'training', path: '/menu', format: 'html' },
-      { agent: 'GPTBot', category: 'training', path: '/menu.md', format: 'md' },
-      { agent: 'Claude', category: 'referral', path: '/', format: 'html' },
+    expect(visits).toMatchObject([
+      { agent: 'GPTBot', category: 'training', path: '/menu', format: 'html', status: 200 },
+      { agent: 'GPTBot', category: 'training', path: '/menu.md', format: 'md', status: 200 },
+      { agent: 'GPTBot', category: 'training', path: '/nowhere', format: 'html', status: 404 },
+      { agent: 'Claude', category: 'referral', path: '/', format: 'html', status: 200 },
     ]);
+    expect(visits[1].bytes).toBeGreaterThan(0);
   });
 
   it('works mounted in a folder', async () => {

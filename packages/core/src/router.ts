@@ -10,7 +10,7 @@ import { resolveConfig, type AgentsConfig, type ResolvedConfig } from './config.
 import { contentSignal } from './discovery.js';
 import { reportVisit, runAfterResponse, visitFor, type Visit, type VisitResponse } from './visits.js';
 
-export type { Visit, VisitResponse, VisitCategory, VisitFormat } from './visits.js';
+export type { Visit, VisitResponse, VisitCategory, VisitFormat, VisitQuery } from './visits.js';
 
 export { defineConfig, type AgentsConfig } from './config.js';
 
@@ -38,9 +38,11 @@ export interface Router {
   /**
    * Hands the visit to `insights.onVisit` and sends it to Insights, after
    * the response: pass the platform's `waitUntil` when the framework has one.
-   * Never throws.
+   * Never throws. `ip`, where the framework knows the visitor's address
+   * better than the headers do, is used only to check a bot's published IP
+   * ranges: it's never sent or kept.
    */
-  report(visit: Visit, request: Request, waitUntil?: (promise: Promise<unknown>) => void): void;
+  report(visit: Visit, request: Request, waitUntil?: (promise: Promise<unknown>) => void, ip?: string | null): void;
 }
 
 /**
@@ -139,9 +141,9 @@ export function createRouter(input: AgentsConfig): Router {
     return visitFor(config, request, route, path, response);
   }
 
-  function report(found: Visit, request: Request, waitUntil?: (promise: Promise<unknown>) => void): void {
+  function report(found: Visit, request: Request, waitUntil?: (promise: Promise<unknown>) => void, ip?: string | null): void {
     const site = config.siteUrl ? new URL(config.siteUrl).host : new URL(request.url).host;
-    runAfterResponse(reportVisit(config, found, request, site), waitUntil);
+    runAfterResponse(reportVisit(config, found, request, site, ip), waitUntil);
   }
 
   return { config, match, pageHeaders, visit, report };

@@ -35,7 +35,8 @@ export function agentsMiddleware(config: AgentsConfig) {
     const route = agents.match(request);
     if (route) {
       const origin = siteOrigin(agents.config, new URL(request.url).origin);
-      const answer = origin ? await agents.handle(request, route, origin) : siteUrlMissing();
+      const ctx = context.locals?.runtime?.ctx;
+      const answer = origin ? await agents.handle(request, route, origin, ctx?.waitUntil ? ctx.waitUntil.bind(ctx) : undefined) : siteUrlMissing();
       count(context, route, answer);
       return answer;
     }
@@ -62,7 +63,7 @@ export function agentsMiddleware(config: AgentsConfig) {
 
   /** An AI agent's visit (only with `insights` set up), reported after the response. */
   function count(context: Context, route: AgentRoute | null, response: Response): void {
-    const visit = agents.visit(context.request, route, { status: response.status, contentType: response.headers.get('content-type') });
+    const visit = agents.visit(context.request, route, { status: response.status, contentType: response.headers.get('content-type'), contentLength: Number(response.headers.get('content-length')) || null });
     if (visit) {
       const ctx = context.locals?.runtime?.ctx;
       agents.report(visit, context.request, ctx?.waitUntil ? ctx.waitUntil.bind(ctx) : undefined);

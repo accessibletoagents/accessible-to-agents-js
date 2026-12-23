@@ -39,7 +39,7 @@ export function agentsMiddleware(config: AgentsConfig) {
         if (res && typeof res.once === 'function') {
           res.once('finish', () => {
             const contentType = res.getHeader('content-type');
-            const visit = agents.visit(asked, null, { status: res.statusCode, contentType: contentType === undefined ? null : String(contentType) });
+            const visit = agents.visit(asked, null, { status: res.statusCode, contentType: contentType === undefined ? null : String(contentType), contentLength: Number(res.getHeader('content-length')) || null });
             if (visit) {
               agents.report(visit, asked, waitUntil);
             }
@@ -64,8 +64,8 @@ export function agentsMiddleware(config: AgentsConfig) {
     }
 
     const origin = siteOrigin(agents.config, url.origin);
-    const answer = origin ? await agents.handle(asked, route, origin) : siteUrlMissing();
-    const visit = agents.visit(asked, route, { status: answer.status, contentType: answer.headers.get('content-type') });
+    const answer = origin ? await agents.handle(asked, route, origin, waitUntil) : siteUrlMissing();
+    const visit = agents.visit(asked, route, { status: answer.status, contentType: answer.headers.get('content-type'), contentLength: Number(answer.headers.get('content-length')) || null });
     if (visit) {
       agents.report(visit, asked, waitUntil);
     }

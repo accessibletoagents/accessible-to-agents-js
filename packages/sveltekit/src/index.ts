@@ -35,7 +35,8 @@ export function agentsHandle(config: AgentsConfig) {
     const route = agents.match(request);
     if (route) {
       const origin = siteOrigin(agents.config, new URL(request.url).origin);
-      const answer = origin ? await agents.handle(request, route, origin) : siteUrlMissing();
+      const platform = event.platform?.context;
+      const answer = origin ? await agents.handle(request, route, origin, platform?.waitUntil ? platform.waitUntil.bind(platform) : undefined) : siteUrlMissing();
       count(event, route, answer);
       return answer;
     }
@@ -61,7 +62,7 @@ export function agentsHandle(config: AgentsConfig) {
 
   /** An AI agent's visit (only with `insights` set up), reported after the response. */
   function count(event: HandleInput['event'], route: AgentRoute | null, response: Response): void {
-    const visit = agents.visit(event.request, route, { status: response.status, contentType: response.headers.get('content-type') });
+    const visit = agents.visit(event.request, route, { status: response.status, contentType: response.headers.get('content-type'), contentLength: Number(response.headers.get('content-length')) || null });
     if (visit) {
       const context = event.platform?.context;
       agents.report(visit, event.request, context?.waitUntil ? context.waitUntil.bind(context) : undefined);

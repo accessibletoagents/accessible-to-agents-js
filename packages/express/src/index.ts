@@ -28,6 +28,11 @@ const MAX_BODY_BYTES = 1_000_000;
 /** What Express adds to Node's request; all optional, so a plain Node request works too. */
 type NodeRequest = IncomingMessage & { originalUrl?: string; protocol?: string; body?: unknown };
 
+/** The visitor's address as Express sees it (req.ip honours "trust proxy"), for checking bots' IP ranges only. */
+function clientAddress(req: NodeRequest): string | null {
+  return (req as NodeRequest & { ip?: string }).ip ?? req.socket?.remoteAddress ?? null;
+}
+
 export function agents(config: AgentsConfig) {
   const instance = createAgents(config);
 
@@ -43,9 +48,9 @@ export function agents(config: AgentsConfig) {
         if (instance.config.insights.enabled) {
           res.once('finish', () => {
             const contentType = res.getHeader('content-type');
-            const visit = instance.visit(asked, null, { status: res.statusCode, contentType: contentType === undefined ? null : String(contentType) });
+            const visit = instance.visit(asked, null, { status: res.statusCode, contentType: contentType === undefined ? null : String(contentType), contentLength: Number(res.getHeader('content-length')) || null });
             if (visit) {
-              instance.report(visit, asked);
+              instance.report(visit, asked, undefined, clientAddress(req));
             }
           });
         }
@@ -68,9 +73,9 @@ export function agents(config: AgentsConfig) {
         ? await instance.handle(new Request(url, { method: req.method, headers, body }), route, origin)
         : siteUrlMissing();
       await send(response, res);
-      const visit = instance.visit(asked, route, { status: response.status, contentType: response.headers.get('content-type') });
+      const visit = instance.visit(asked, route, { status: response.status, contentType: response.headers.get('content-type'), contentLength: Number(response.headers.get('content-length')) || null });
       if (visit) {
-        instance.report(visit, asked);
+        instance.report(visit, asked, undefined, clientAddress(req));
       }
     } catch (error) {
       next(error);

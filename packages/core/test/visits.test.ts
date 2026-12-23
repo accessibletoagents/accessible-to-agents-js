@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AI_BOTS, AI_REFERRERS, createRouter, detectBot, type AgentsConfig, type Visit } from '../src/index.js';
+import { AI_BOTS, AI_REFERRERS, clearCache, createAgents, createRouter, detectBot, type AgentsConfig, type Visit } from '../src/index.js';
 import { clearInsightsPause } from '../src/visits.js';
 
 const ORIGIN = 'https://bakery.example';
@@ -64,16 +64,33 @@ describe('Which requests count', () => {
     expect(visitOf('/menu', { 'user-agent': BROWSER, referer: 'https://chatgpt.com/' }, undefined, { onVisit: () => {}, referrals: false })).toBeNull();
   });
 
-  it('never people’s ordinary visits, other crawlers’ robots.txt, files, prefetches or failed pages', () => {
+  it('never people’s ordinary visits, other crawlers’ robots.txt, files or prefetches', () => {
     expect(visitOf('/menu', { 'user-agent': BROWSER, referer: 'https://www.google.com/' })).toBeNull();
     expect(visitOf('/robots.txt', { 'user-agent': 'Googlebot/2.1' })).toBeNull();
     expect(visitOf('/logo.png', { 'user-agent': GPTBOT })).toBeNull();
     expect(visitOf('/mcp', { 'user-agent': GPTBOT })).toBeNull();
     expect(visitOf('/menu', { 'user-agent': GPTBOT, rsc: '1' })).toBeNull();
     expect(visitOf('/menu', { 'user-agent': GPTBOT, purpose: 'prefetch' })).toBeNull();
-    expect(visitOf('/missing', { 'user-agent': GPTBOT }, { status: 404, contentType: 'text/html' })).toBeNull();
     expect(visitOf('/data', { 'user-agent': GPTBOT }, { status: 200, contentType: 'application/json' })).toBeNull();
     expect(visitOf('/menu', { 'user-agent': GPTBOT, 'x-accessible-to-agents': '1' })).toBeNull();
+  });
+
+  it('missing pages, with their status and size, so agents’ errors show', () => {
+    expect(visitOf('/missing', { 'user-agent': GPTBOT }, { status: 404, contentType: 'text/html' })).toMatchObject({ path: '/missing', status: 404 });
+    expect(visitOf('/gone', { 'user-agent': GPTBOT }, { status: 410, contentType: 'application/json' })).toMatchObject({ status: 410 });
+    expect(visitOf('/menu', { 'user-agent': GPTBOT }, { status: 200, contentType: 'text/html', contentLength: 5120 })).toMatchObject({ status: 200, bytes: 5120 });
+  });
+
+  it('the country a host adds, and pages robots.txt tells the crawler not to read', () => {
+    expect(visitOf('/menu', { 'user-agent': GPTBOT, 'cf-ipcountry': 'gb' })?.country).toBe('GB');
+    expect(visitOf('/menu', { 'user-agent': GPTBOT, 'cf-ipcountry': 'XX' })?.country).toBeUndefined();
+    expect(visitOf('/admin/users', { 'user-agent': GPTBOT })?.robots).toBe('blocked');
+    expect(visitOf('/menu', { 'user-agent': GPTBOT })?.robots).toBeUndefined();
+    const blocking = router({ onVisit: () => {} }, { robots: { training: 'block' } });
+    const request = get('/menu', { 'user-agent': GPTBOT });
+    expect(blocking.visit(request, null)?.robots).toBe('blocked');
+    const claudeUser = get('/menu', { 'user-agent': 'Claude-User/1.0' });
+    expect(blocking.visit(claudeUser, null)?.robots).toBeUndefined();
   });
 
   it('nothing at all until there is an onVisit or a key', () => {
@@ -128,10 +145,80 @@ describe('Reporting', () => {
     expect(calls).toHaveLength(2);
   });
 
+  it('checks a bot against the IP ranges its company publishes, without sending the address', async () => {
+    const bodies: unknown[] = [];
+    vi.stubGlobal('fetch', async (url: URL | string, init?: RequestInit) => {
+      if (String(url).endsWith('/v1/ranges')) {
+        return new Response(JSON.stringify({ bots: { GPTBot: ['20.171.206.0/24', '2600:1f28::/32'] } }));
+      }
+      bodies.push(JSON.parse(String(init?.body)));
+      return new Response(null, { status: 202 });
+    });
+    const r = router({ key: 'ata_test_123' });
+    const send = async (ip: string, agent = 'GPTBot') => {
+      const pending: Promise<unknown>[] = [];
+      r.report({ ...visit, agent }, get('/menu', { 'x-forwarded-for': `${ip}, 10.0.0.1` }), (p) => pending.push(p));
+      await Promise.all(pending);
+    };
+    await send('20.171.206.7');
+    await send('203.0.113.9');
+    await send('2600:1f28:3c::5');
+    await send('203.0.113.9', 'ClaudeBot');
+    const sent = bodies.map((body) => (body as { visits: Visit[] }).visits[0]);
+    expect(sent.map((v) => v.verified)).toEqual([true, false, true, undefined]);
+    expect(JSON.stringify(bodies)).not.toContain('203.0.113.9');
+  });
+
   it('never throws when Insights is unreachable', async () => {
     vi.stubGlobal('fetch', async () => {
       throw new TypeError('fetch failed');
     });
     await expect(report(router({ key: 'ata_test_123' }))).resolves.toBeUndefined();
+  });
+});
+
+describe('Questions agents ask', () => {
+  it('search, MCP and A2A questions are reported, with emails and long numbers masked', async () => {
+    // The pretend site's one page, served by a fake fetch.
+    vi.stubGlobal('fetch', async () => new Response('<html><head><title>Menu</title></head><body><main><h1>Menu</h1><p>Sourdough and vegan cakes.</p></main></body></html>', { headers: { 'content-type': 'text/html' } }));
+    clearCache();
+    const seen: Visit[] = [];
+    const agents = createAgents({
+      name: 'Bakery',
+      siteUrl: ORIGIN,
+      pages: [{ path: '/menu', title: 'Menu' }],
+      insights: { onVisit: (v) => void seen.push(v) },
+    });
+    const pending: Promise<unknown>[] = [];
+    const keep = (p: Promise<unknown>) => void pending.push(p);
+    const ask = async (request: Request) => {
+      const route = agents.match(request);
+      await agents.handle(request, route!, ORIGIN, keep);
+    };
+    await ask(get('/.well-known/search?q=vegan+cakes', { 'user-agent': 'Claude-User/1.0' }));
+    const rpc = (body: object) => new Request(ORIGIN + '/mcp', { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'python-httpx/0.27' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, ...body }) });
+    await ask(rpc({ method: 'tools/call', params: { name: 'search', arguments: { query: 'call me on 07700 900123 or a@b.com' } } }));
+    await ask(rpc({ method: 'tools/call', params: { name: 'get-page', arguments: { url: ORIGIN + '/menu' } } }));
+    await ask(rpc({ method: 'tools/list' }));
+    await Promise.all(pending);
+
+    expect(seen).toEqual([
+      { agent: 'Claude-User', category: 'user', path: '/.well-known/search', format: 'api', query: { source: 'search', tool: 'search', text: 'vegan cakes', results: 1 } },
+      { agent: 'python-httpx', category: 'agent', path: '/mcp', format: 'api', query: { source: 'mcp', tool: 'search', text: 'call me on [number] or [email]', results: 0 } },
+      { agent: 'python-httpx', category: 'agent', path: '/mcp', format: 'api', query: { source: 'mcp', tool: 'get-page', text: '/menu', results: 1 } },
+    ]);
+  });
+});
+
+describe('IP ranges', () => {
+  it('matches IPv4, IPv6 and IPv4 written as IPv6', async () => {
+    const { ipInRange } = await import('../src/ip.js');
+    expect(ipInRange('66.249.64.5', '66.249.64.0/27')).toBe(true);
+    expect(ipInRange('66.249.64.40', '66.249.64.0/27')).toBe(false);
+    expect(ipInRange('::ffff:66.249.64.5', '66.249.64.0/27')).toBe(true);
+    expect(ipInRange('2001:4860:4801:10::1', '2001:4860:4801:10::/64')).toBe(true);
+    expect(ipInRange('2001:4860:4801:11::1', '2001:4860:4801:10::/64')).toBe(false);
+    expect(ipInRange('not an ip', '66.249.64.0/27')).toBe(false);
+    expect(ipInRange('66.249.64.5', '2001:4860::/32')).toBe(false);
   });
 });

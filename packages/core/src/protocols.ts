@@ -11,6 +11,7 @@
 import { MCP_PROTOCOL_VERSIONS, slug } from './discovery.js';
 import { resultsMarkdown, search } from './search.js';
 import type { Site } from './site.js';
+import type { VisitQuery } from './visits.js';
 
 type JsonRpcId = string | number | null;
 
@@ -25,7 +26,10 @@ const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' };
 
 // ---- MCP ----
 
-export async function handleMcp(request: Request, site: Site): Promise<Response> {
+/** Told about each question an agent asks, for Insights. */
+export type QueryNote = (query: VisitQuery) => void;
+
+export async function handleMcp(request: Request, site: Site, note: QueryNote = () => {}): Promise<Response> {
   if (request.method === 'GET') {
     // This server never sends anything by itself.
     return new Response(null, { status: 405, headers: { allow: 'POST' } });
@@ -57,7 +61,7 @@ export async function handleMcp(request: Request, site: Site): Promise<Response>
     case 'tools/list':
       return rpcResult(id, { tools: mcpTools(site) });
     case 'tools/call':
-      return callTool(id, params, site);
+      return callTool(id, params, site, note);
     default:
       return rpcError(id, -32601, 'Method not found.');
   }
@@ -101,7 +105,7 @@ function mcpTools(site: Site): object[] {
   ];
 }
 
-async function callTool(id: JsonRpcId, params: Record<string, unknown>, site: Site): Promise<Response> {
+async function callTool(id: JsonRpcId, params: Record<string, unknown>, site: Site, note: QueryNote): Promise<Response> {
   const args = isObject(params.arguments) ? params.arguments : {};
 
   switch (params.name) {
@@ -111,13 +115,16 @@ async function callTool(id: JsonRpcId, params: Record<string, unknown>, site: Si
         return toolError(id, 'Give a query.');
       }
       const results = search(await site.documents(), query, clamp(args.limit, 1, 10, 5));
+      note({ source: 'mcp', tool: 'search', text: query, results: results.length });
       return rpcResult(id, {
         content: [{ type: 'text', text: resultsMarkdown(site.config.name, query, results, site.origin) }],
         structuredContent: { results },
       });
     }
     case 'get-page': {
-      const page = await site.page(text(args.url, 500));
+      const asked = text(args.url, 500);
+      const page = await site.page(asked);
+      note({ source: 'mcp', tool: 'get-page', text: pathOf(asked, site.origin), results: page ? 1 : 0 });
       if (!page) {
         return toolError(id, `No such page. Every page is listed at ${site.origin}/sitemap.md.`);
       }
@@ -125,6 +132,7 @@ async function callTool(id: JsonRpcId, params: Record<string, unknown>, site: Si
     }
     case 'list-pages': {
       const pages = (await site.documents()).map(({ title, url, markdownUrl }) => ({ title, url, markdownUrl }));
+      note({ source: 'mcp', tool: 'list-pages', text: '', results: pages.length });
       const markdown = pages.map((page) => `- [${page.title}](${page.markdownUrl})`).join('\n');
       return rpcResult(id, { content: [{ type: 'text', text: markdown }], structuredContent: { pages } });
     }
@@ -135,7 +143,7 @@ async function callTool(id: JsonRpcId, params: Record<string, unknown>, site: Si
 
 // ---- A2A ----
 
-export async function handleA2a(request: Request, site: Site): Promise<Response> {
+export async function handleA2a(request: Request, site: Site, note: QueryNote = () => {}): Promise<Response> {
   const message = await readMessage(request);
   if (!message) {
     return rpcError(null, -32600, 'Invalid request: send one JSON-RPC 2.0 message.', 400);
@@ -160,7 +168,15 @@ export async function handleA2a(request: Request, site: Site): Promise<Response>
 
   const isAddress = asked.startsWith(site.origin) && !/\s/.test(asked);
   const page = isAddress ? await site.page(asked) : null;
-  const answer = page?.markdown ?? resultsMarkdown(site.config.name, asked, search(await site.documents(), asked), site.origin);
+  let answer: string;
+  if (page) {
+    answer = page.markdown;
+    note({ source: 'a2a', tool: 'get-page', text: pathOf(asked, site.origin), results: 1 });
+  } else {
+    const results = search(await site.documents(), asked);
+    answer = resultsMarkdown(site.config.name, asked, results, site.origin);
+    note({ source: 'a2a', tool: 'message', text: asked, results: results.length });
+  }
 
   const reply = {
     messageId: crypto.randomUUID(),
@@ -168,6 +184,11 @@ export async function handleA2a(request: Request, site: Site): Promise<Response>
     parts: [legacy ? { kind: 'text', text: answer } : { text: answer, mediaType: 'text/markdown' }],
   };
   return rpcResult(id, legacy ? { kind: 'message', ...reply } : { message: reply });
+}
+
+/** A page address as its path on the site ("https://example.com/menu" → "/menu"); other text as it is. */
+function pathOf(address: string, origin: string): string {
+  return address.startsWith(origin) ? address.slice(origin.length) || '/' : address;
 }
 
 // ---- JSON-RPC helpers ----
